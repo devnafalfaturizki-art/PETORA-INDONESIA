@@ -1,12 +1,13 @@
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getCurrentSession } from "@/lib/auth/current-session";
 import { prisma } from "@/lib/db";
 import { getOperationalReport } from "@/features/reports/report-data";
 import { createExpenseAction } from "@/features/finance/actions";
 import { redirect } from "next/navigation";
 import { formatDateOnly, getLocalDateRange } from "@/lib/date";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 export const instant = false;
 
@@ -33,11 +34,7 @@ export default async function ReportsPage({
     expenseCreated?: string;
   }>;
 }) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.REPORTS_VIEW);
 
   const params = await searchParams;
   const defaults = getDefaultRange();
@@ -67,7 +64,7 @@ export default async function ReportsPage({
   const exportUrl = `/api/reports/sales.csv?from=${fromValue}&to=${toValue}`;
 
   return (
-    <PortalShell role="OWNER">
+    <PortalShell role="OWNER" permissions={session.permissions}>
       <section>
         <p className="text-sm font-semibold text-forest/60">Laporan</p>
         <h2 className="mt-2 text-3xl font-semibold text-forest">

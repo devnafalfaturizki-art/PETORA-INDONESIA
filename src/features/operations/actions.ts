@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 import {
   canTransitionGrooming,
   canTransitionInpatient,
@@ -44,19 +45,8 @@ const inpatientStatusSchema = z.object({
   monitoringNotes: z.string().trim().max(2000).optional(),
 });
 
-async function requireOperationsRole(
-  allowedRoles: Array<"OWNER" | "ADMIN" | "GROOMER" | "VETERINARIAN">,
-) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (!allowedRoles.some((role) => role === session.role)) {
-    redirect("/login?error=forbidden");
-  }
-  return session;
-}
-
 export async function createGroomingAction(formData: FormData) {
-  const session = await requireOperationsRole(["OWNER", "ADMIN", "GROOMER"]);
+  const session = await requirePermission(PERMISSIONS.GROOMING_MANAGE);
   const parsed = groomingSchema.safeParse({
     petId: formData.get("petId"),
     serviceName: formData.get("serviceName"),
@@ -101,7 +91,7 @@ export async function createGroomingAction(formData: FormData) {
 }
 
 export async function updateGroomingStatusAction(formData: FormData) {
-  const session = await requireOperationsRole(["OWNER", "ADMIN", "GROOMER"]);
+  const session = await requirePermission(PERMISSIONS.GROOMING_MANAGE);
   const parsed = statusSchema.safeParse({
     id: formData.get("id"),
     status: formData.get("status"),
@@ -157,11 +147,7 @@ export async function updateGroomingStatusAction(formData: FormData) {
 }
 
 export async function createInpatientAction(formData: FormData) {
-  const session = await requireOperationsRole([
-    "OWNER",
-    "ADMIN",
-    "VETERINARIAN",
-  ]);
+  const session = await requirePermission(PERMISSIONS.INPATIENT_MANAGE);
   const parsed = inpatientSchema.safeParse({
     petId: formData.get("petId"),
     kennel: formData.get("kennel"),
@@ -204,11 +190,7 @@ export async function createInpatientAction(formData: FormData) {
 }
 
 export async function updateInpatientAction(formData: FormData) {
-  const session = await requireOperationsRole([
-    "OWNER",
-    "ADMIN",
-    "VETERINARIAN",
-  ]);
+  const session = await requirePermission(PERMISSIONS.INPATIENT_MANAGE);
   const parsed = inpatientStatusSchema.safeParse({
     id: formData.get("id"),
     status: formData.get("status"),

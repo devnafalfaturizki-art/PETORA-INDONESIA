@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import {
+  ensureRolePermissions,
+  PERMISSIONS,
+  ROLE_PERMISSION_MAP,
+} from "@/lib/permissions";
 
 const customerSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -15,11 +20,7 @@ const customerSchema = z.object({
 });
 
 export async function createCustomerAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.CUSTOMERS_MANAGE);
 
   const parsed = customerSchema.safeParse({
     name: formData.get("name"),
@@ -34,11 +35,11 @@ export async function createCustomerAction(formData: FormData) {
   try {
     const passwordHash = await hashPassword(parsed.data.password);
     await prisma.$transaction(async (tx) => {
-      const customerRole = await tx.role.upsert({
-        where: { name: "CUSTOMER" },
-        create: { name: "CUSTOMER" },
-        update: {},
-      });
+      const customerRole = await ensureRolePermissions(
+        tx,
+        "CUSTOMER",
+        ROLE_PERMISSION_MAP.CUSTOMER,
+      );
 
       const user = await tx.user.create({
         data: {

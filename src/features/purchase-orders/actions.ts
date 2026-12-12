@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const createSchema = z.object({
   supplierId: z.string().cuid(),
@@ -14,17 +15,8 @@ const createSchema = z.object({
 
 const receiveSchema = z.object({ purchaseOrderId: z.string().cuid() });
 
-async function requireAdmin() {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
-  return session;
-}
-
 export async function createPurchaseOrderAction(formData: FormData) {
-  const session = await requireAdmin();
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
   const parsed = createSchema.safeParse({
     supplierId: formData.get("supplierId"),
     productId: formData.get("productId"),
@@ -68,7 +60,7 @@ export async function createPurchaseOrderAction(formData: FormData) {
 }
 
 export async function receivePurchaseOrderAction(formData: FormData) {
-  const session = await requireAdmin();
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
   const parsed = receiveSchema.safeParse({
     purchaseOrderId: formData.get("purchaseOrderId"),
   });

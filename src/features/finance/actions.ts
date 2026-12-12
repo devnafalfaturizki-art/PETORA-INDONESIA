@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const expenseSchema = z.object({
   category: z.string().trim().min(2).max(100),
@@ -13,11 +14,7 @@ const expenseSchema = z.object({
 });
 
 export async function createExpenseAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.REPORTS_VIEW);
 
   const parsed = expenseSchema.safeParse({
     category: formData.get("category"),

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 type SalesRole = "OWNER" | "ADMIN" | "PETSHOP_STAFF";
 
@@ -22,8 +23,7 @@ const refundSchema = z.object({
 });
 
 async function requireSalesRole() {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
+  const session = await requirePermission(PERMISSIONS.SALES_MANAGE);
 
   switch (session.role) {
     case "OWNER":
@@ -201,9 +201,7 @@ export async function refundSaleAction(formData: FormData) {
 }
 
 export async function createCustomerOrderAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "CUSTOMER") redirect("/login?error=forbidden");
+  const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
 
   const parsed = saleSchema.safeParse({
     productId: formData.get("productId"),

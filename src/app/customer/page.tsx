@@ -2,13 +2,13 @@ import { PortalShell } from "@/components/layout/portal-shell";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PetForm } from "@/components/customer/pet-form";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { deactivatePetAction } from "@/features/pets/actions";
 import { createAppointmentAction } from "@/features/appointments/actions";
 import { createCustomerOrderAction } from "@/features/sales/actions";
 import { markNotificationReadAction } from "@/features/notifications/actions";
-import { redirect } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/date";
 
 export const instant = false;
@@ -47,9 +47,7 @@ export default async function CustomerPage({
     orderCreated?: string;
   }>;
 }) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "CUSTOMER") redirect("/login?error=forbidden");
+  const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
 
   const params = await searchParams;
   const [profile, services, products] = await Promise.all([
@@ -119,7 +117,7 @@ export default async function CustomerPage({
     : [];
 
   return (
-    <PortalShell role="CUSTOMER">
+    <PortalShell role="CUSTOMER" permissions={session.permissions}>
       <section>
         <p className="text-sm font-semibold text-forest/60">Dashboard</p>
         <h2 className="mt-2 text-3xl font-semibold text-forest">

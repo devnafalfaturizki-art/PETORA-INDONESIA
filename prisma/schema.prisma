@@ -16,21 +16,12 @@ model Installation {
   @@map("installations")
 }
 
-enum RoleName {
-  OWNER
-  ADMIN
-  VETERINARIAN
-  RECEPTIONIST
-  PETSHOP_STAFF
-  GROOMER
-  CUSTOMER
-}
-
 model User {
   id                     String               @id @default(cuid())
   name                   String
   email                  String               @unique
   passwordHash           String
+  passwordChangedAt      DateTime             @default(now())
   active                 Boolean              @default(true)
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
@@ -50,6 +41,10 @@ model User {
   groomingJobs           GroomingJob[]        @relation("GroomingCreator")
   inpatientStays         InpatientStay[]      @relation("InpatientCreator")
   notifications          Notification[]
+  verifiedPayments       Payment[]            @relation("PaymentVerifier")
+  saleHistory            SaleHistory[]
+  paymentHistory         PaymentHistory[]
+  sessions               Session[]
 
   @@map("users")
 }
@@ -329,24 +324,26 @@ model Supplier {
 }
 
 model Product {
-  id            String              @id @default(cuid())
-  categoryId    String
-  sku           String              @unique
-  barcode       String?             @unique
-  name          String
-  description   String?
-  purchasePrice Decimal
-  salePrice     Decimal
-  stockQuantity Int                 @default(0)
-  minimumStock  Int                 @default(0)
-  active        Boolean             @default(true)
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
-  category      ProductCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  movements     InventoryMovement[]
-  adjustments   StockAdjustment[]
-  saleItems     SaleItem[]
-  purchaseItems PurchaseOrderItem[]
+  id               String              @id @default(cuid())
+  categoryId       String
+  sku              String              @unique
+  barcode          String?             @unique
+  name             String
+  description      String?
+  purchasePrice    Decimal
+  salePrice        Decimal
+  stockQuantity    Int                 @default(0)
+  reservedQuantity Int                 @default(0)
+  minimumStock     Int                 @default(0)
+  active           Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  category         ProductCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  movements        InventoryMovement[]
+  adjustments      StockAdjustment[]
+  saleItems        SaleItem[]
+  purchaseItems    PurchaseOrderItem[]
+  reservations     StockReservation[]
 
   @@index([categoryId, active])
   @@index([name])
@@ -435,6 +432,37 @@ enum SaleStatus {
   REFUNDED
 }
 
+enum OrderStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  FULFILLED
+  CANCELLED
+  REFUNDED
+}
+
+enum FulfillmentStatus {
+  PENDING
+  RESERVED
+  FULFILLED
+  CANCELLED
+  RELEASED
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum StockReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+  CANCELLED
+}
+
 enum PaymentMethod {
   CASH
   CARD
@@ -444,21 +472,28 @@ enum PaymentMethod {
 }
 
 model Sale {
-  id                String           @id @default(cuid())
-  reference         String           @unique
+  id                String             @id @default(cuid())
+  reference         String             @unique
   customerProfileId String?
   createdById       String
-  status            SaleStatus       @default(COMPLETED)
+  status            SaleStatus         @default(COMPLETED)
+  orderStatus       OrderStatus        @default(PENDING_PAYMENT)
+  fulfillmentStatus FulfillmentStatus  @default(PENDING)
+  fulfilledAt       DateTime?
+  cancelledAt       DateTime?
+  refundedAt        DateTime?
   subtotal          Decimal
-  discount          Decimal          @default(0)
-  tax               Decimal          @default(0)
+  discount          Decimal            @default(0)
+  tax               Decimal            @default(0)
   total             Decimal
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
-  customerProfile   CustomerProfile? @relation(fields: [customerProfileId], references: [id], onDelete: SetNull)
-  createdBy         User             @relation("SaleCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  customerProfile   CustomerProfile?   @relation(fields: [customerProfileId], references: [id], onDelete: SetNull)
+  createdBy         User               @relation("SaleCreator", fields: [createdById], references: [id], onDelete: Restrict)
   items             SaleItem[]
   payments          Payment[]
+  reservations      StockReservation[]
+  history           SaleHistory[]
 
   @@index([createdById, createdAt])
   @@index([customerProfileId, createdAt])
@@ -479,16 +514,67 @@ model SaleItem {
 }
 
 model Payment {
-  id        String        @id @default(cuid())
-  saleId    String
-  method    PaymentMethod
-  amount    Decimal
-  reference String?
-  createdAt DateTime      @default(now())
-  sale      Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  id             String           @id @default(cuid())
+  saleId         String
+  method         PaymentMethod
+  amount         Decimal
+  reference      String?
+  idempotencyKey String?          @unique
+  status         PaymentStatus    @default(PENDING)
+  verifiedAt     DateTime?
+  verifiedById   String?
+  createdAt      DateTime         @default(now())
+  sale           Sale             @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  verifiedBy     User?            @relation("PaymentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  history        PaymentHistory[]
 
   @@index([saleId, createdAt])
   @@map("payments")
+}
+
+model StockReservation {
+  id        String                 @id @default(cuid())
+  saleId    String
+  productId String
+  quantity  Int
+  status    StockReservationStatus @default(ACTIVE)
+  expiresAt DateTime
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+  sale      Sale                   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product   Product                @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([saleId, status])
+  @@index([productId, status, expiresAt])
+  @@map("stock_reservations")
+}
+
+model SaleHistory {
+  id        String   @id @default(cuid())
+  saleId    String
+  actorId   String?
+  event     String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([saleId, createdAt])
+  @@map("sale_history")
+}
+
+model PaymentHistory {
+  id        String   @id @default(cuid())
+  paymentId String
+  actorId   String?
+  event     String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([paymentId, createdAt])
+  @@map("payment_history")
 }
 
 model Expense {
@@ -604,7 +690,7 @@ model PetAttachment {
 
 model Role {
   id          String           @id @default(cuid())
-  name        RoleName         @unique
+  name        String           @unique
   users       UserRole[]
   permissions RolePermission[]
 
@@ -672,4 +758,27 @@ model AuditLog {
 
   @@index([actorId, createdAt])
   @@map("audit_logs")
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+  @@map("sessions")
+}
+
+model RateLimitEntry {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+  @@map("rate_limit_entries")
 }

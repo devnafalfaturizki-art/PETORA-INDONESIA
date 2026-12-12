@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const medicalRecordSchema = z
   .object({
@@ -33,11 +34,7 @@ const medicalRecordSchema = z
   });
 
 export async function createMedicalRecordAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "VETERINARIAN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.CLINICAL_MANAGE);
 
   const parsed = medicalRecordSchema.safeParse({
     appointmentId: formData.get("appointmentId"),
@@ -67,7 +64,11 @@ export async function createMedicalRecordAction(formData: FormData) {
   try {
     appointment = await prisma.appointment.findUnique({
       where: { id: parsed.data.appointmentId },
-      select: { petId: true, status: true },
+      select: {
+        petId: true,
+        status: true,
+        veterinarianProfileId: true,
+      },
     });
   } catch (error) {
     console.error("Appointment lookup failed", {
@@ -77,6 +78,9 @@ export async function createMedicalRecordAction(formData: FormData) {
   }
 
   if (!appointment) redirect("/staff?recordError=appointment");
+  if (appointment.veterinarianProfileId !== veterinarian.id) {
+    redirect("/staff?recordError=forbidden");
+  }
   if (
     appointment.status !== "CHECKED_IN" &&
     appointment.status !== "IN_PROGRESS"
@@ -126,25 +130,35 @@ export async function createMedicalRecordAction(formData: FormData) {
         });
       }
 
-      if (parsed.data.medication) {
+      if (
+        parsed.data.medication &&
+        parsed.data.dosage &&
+        parsed.data.instructions
+      ) {
         await tx.prescription.create({
           data: {
             medicalRecordId: record.id,
             items: {
               create: {
                 name: parsed.data.medication,
-                dosage: parsed.data.dosage!,
-                instructions: parsed.data.instructions!,
+                dosage: parsed.data.dosage,
+                instructions: parsed.data.instructions,
               },
             },
           },
         });
       }
 
-      await tx.appointment.update({
-        where: { id: parsed.data.appointmentId },
+      const completed = await tx.appointment.updateMany({
+        where: {
+          id: parsed.data.appointmentId,
+          status: appointment.status,
+        },
         data: { status: "COMPLETED" },
       });
+      if (completed.count !== 1) {
+        throw new Error("APPOINTMENT_STATUS_CONFLICT");
+      }
       await tx.auditLog.create({
         data: {
           actorId: session.userId,

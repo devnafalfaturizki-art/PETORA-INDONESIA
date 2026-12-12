@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 import { assertPetOwnership } from "@/features/pets/ownership";
 
 const petSchema = z.object({
@@ -43,9 +44,7 @@ async function getCustomerProfileId(userId: string) {
 }
 
 export async function createPetAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "CUSTOMER") redirect("/login?error=forbidden");
+  const session = await requirePermission(PERMISSIONS.PETS_MANAGE);
 
   const parsed = parsePetForm(formData);
   if (!parsed.success) redirect("/customer?petError=invalid");
@@ -90,9 +89,7 @@ export async function createPetAction(formData: FormData) {
 }
 
 export async function updatePetAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "CUSTOMER") redirect("/login?error=forbidden");
+  const session = await requirePermission(PERMISSIONS.PETS_MANAGE);
 
   const petId = formData.get("petId");
   if (typeof petId !== "string" || !petId) {
@@ -166,9 +163,7 @@ export async function updatePetAction(formData: FormData) {
 }
 
 export async function deactivatePetAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "CUSTOMER") redirect("/login?error=forbidden");
+  const session = await requirePermission(PERMISSIONS.PETS_MANAGE);
 
   const petId = formData.get("petId");
   if (typeof petId !== "string" || !petId) {

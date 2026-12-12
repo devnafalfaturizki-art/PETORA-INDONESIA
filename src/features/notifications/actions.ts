@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const notificationSchema = z.object({
   customerProfileId: z.string().cuid(),
@@ -13,11 +15,7 @@ const notificationSchema = z.object({
 });
 
 export async function createNotificationAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.NOTIFICATIONS_MANAGE);
 
   const parsed = notificationSchema.safeParse({
     customerProfileId: formData.get("customerProfileId"),

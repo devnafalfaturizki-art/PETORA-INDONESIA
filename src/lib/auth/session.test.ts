@@ -8,7 +8,9 @@ describe("session tokens", () => {
     process.env.SESSION_SECRET =
       "test-session-secret-with-at-least-32-characters";
 
-    const token = await createSessionToken("user-1", "OWNER");
+    const token = await createSessionToken("user-1", "OWNER", [
+      "business.manage",
+    ]);
     await expect(verifySessionToken(token)).resolves.toMatchObject({
       sub: "user-1",
       role: "OWNER",
@@ -21,7 +23,9 @@ describe("session tokens", () => {
     process.env.SESSION_SECRET =
       "test-session-secret-with-at-least-32-characters";
 
-    const token = await createSessionToken("user-1", "OWNER");
+    const token = await createSessionToken("user-1", "OWNER", [
+      "business.manage",
+    ]);
     await expect(verifySessionToken(`${token}tampered`)).rejects.toThrow();
   });
 });

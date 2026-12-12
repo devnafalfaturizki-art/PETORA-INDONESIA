@@ -7,7 +7,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSessionToken, type SessionRole } from "@/lib/auth/session";
-import { getHomeForRole } from "@/lib/permissions";
+import { getHomeForRole, ROLE_PERMISSION_MAP } from "@/lib/permissions";
 import { createRateLimiter } from "@/lib/rate-limiter";
 
 const loginSchema = z.object({
@@ -28,7 +28,17 @@ const setupSchema = z.object({
 });
 
 type UserWithRoles = Prisma.UserGetPayload<{
-  include: { roles: { include: { role: true } } };
+  include: {
+    roles: {
+      include: {
+        role: {
+          include: {
+            permissions: { include: { permission: true } };
+          };
+        };
+      };
+    };
+  };
 }>;
 
 const loginAttempts = createRateLimiter({
@@ -62,7 +72,17 @@ export async function loginAction(formData: FormData) {
   try {
     user = await prisma.user.findUnique({
       where: { email: parsed.data.email.toLowerCase() },
-      include: { roles: { include: { role: true } } },
+      include: {
+        roles: {
+          include: {
+            role: {
+              include: {
+                permissions: { include: { permission: true } },
+              },
+            },
+          },
+        },
+      },
     });
   } catch (error) {
     console.error("Login failed", {
@@ -79,11 +99,46 @@ export async function loginAction(formData: FormData) {
     redirect("/login?error=credentials");
   }
 
-  const role = user.roles[0]?.role.name;
+  const role = user.roles
+    .map((userRole) => userRole.role)
+    .sort(
+      (a, b) =>
+        [
+          "OWNER",
+          "ADMIN",
+          "VETERINARIAN",
+          "RECEPTIONIST",
+          "PETSHOP_STAFF",
+          "GROOMER",
+          "CUSTOMER",
+        ].indexOf(a.name) -
+        [
+          "OWNER",
+          "ADMIN",
+          "VETERINARIAN",
+          "RECEPTIONIST",
+          "PETSHOP_STAFF",
+          "GROOMER",
+          "CUSTOMER",
+        ].indexOf(b.name),
+    )[0]?.name;
   if (!role) redirect("/login?error=no-role");
+  const permissions = [
+    ...new Set(
+      user.roles.flatMap((userRole) =>
+        userRole.role.permissions.map(
+          (rolePermission) => rolePermission.permission.code,
+        ),
+      ),
+    ),
+  ];
 
   try {
-    const token = await createSessionToken(user.id, role as SessionRole);
+    const token = await createSessionToken(
+      user.id,
+      role as SessionRole,
+      permissions,
+    );
     const cookieStore = await cookies();
     cookieStore.set("petora_session", token, {
       httpOnly: true,
@@ -153,25 +208,26 @@ export async function setupAction(formData: FormData) {
         update: {},
       });
 
-      const permission = await tx.permission.upsert({
-        where: { code: "business.manage" },
-        create: { code: "business.manage" },
-        update: {},
-      });
-
-      await tx.rolePermission.upsert({
-        where: {
-          roleId_permissionId: {
+      for (const permissionCode of ROLE_PERMISSION_MAP.OWNER) {
+        const permission = await tx.permission.upsert({
+          where: { code: permissionCode },
+          create: { code: permissionCode },
+          update: {},
+        });
+        await tx.rolePermission.upsert({
+          where: {
+            roleId_permissionId: {
+              roleId: ownerRole.id,
+              permissionId: permission.id,
+            },
+          },
+          create: {
             roleId: ownerRole.id,
             permissionId: permission.id,
           },
-        },
-        create: {
-          roleId: ownerRole.id,
-          permissionId: permission.id,
-        },
-        update: {},
-      });
+          update: {},
+        });
+      }
 
       const user = await tx.user.create({
         data: {
@@ -215,7 +271,11 @@ export async function setupAction(formData: FormData) {
       return user;
     });
 
-    const token = await createSessionToken(result.id, "OWNER");
+    const token = await createSessionToken(
+      result.id,
+      "OWNER",
+      ROLE_PERMISSION_MAP.OWNER,
+    );
     const cookieStore = await cookies();
     cookieStore.set("petora_session", token, {
       httpOnly: true,

@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const vaccineSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -30,11 +31,7 @@ const vaccinationRecordSchema = z
   );
 
 export async function createVaccineAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
 
   const parsed = vaccineSchema.safeParse({
     name: formData.get("name"),
@@ -67,11 +64,7 @@ export async function createVaccineAction(formData: FormData) {
 }
 
 export async function createVaccinationRecordAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "VETERINARIAN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.CLINICAL_MANAGE);
 
   const parsed = vaccinationRecordSchema.safeParse({
     petId: formData.get("petId"),

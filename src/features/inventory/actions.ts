@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const categorySchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -31,21 +32,8 @@ const stockInSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
-async function requireInventoryRole() {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (
-    session.role !== "OWNER" &&
-    session.role !== "ADMIN" &&
-    session.role !== "PETSHOP_STAFF"
-  ) {
-    redirect("/login?error=forbidden");
-  }
-  return session;
-}
-
 export async function createCategoryAction(formData: FormData) {
-  const session = await requireInventoryRole();
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
   const parsed = categorySchema.safeParse({ name: formData.get("name") });
   if (!parsed.success) redirect("/admin?inventoryError=invalid");
 
@@ -68,7 +56,7 @@ export async function createCategoryAction(formData: FormData) {
 }
 
 export async function createSupplierAction(formData: FormData) {
-  const session = await requireInventoryRole();
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
   const parsed = supplierSchema.safeParse({
     name: formData.get("name"),
     phone: formData.get("phone") || undefined,
@@ -96,7 +84,7 @@ export async function createSupplierAction(formData: FormData) {
 }
 
 export async function createProductAction(formData: FormData) {
-  const session = await requireInventoryRole();
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
   const parsed = productSchema.safeParse({
     categoryId: formData.get("categoryId"),
     sku: formData.get("sku"),
@@ -154,7 +142,7 @@ export async function createProductAction(formData: FormData) {
 }
 
 export async function stockInAction(formData: FormData) {
-  const session = await requireInventoryRole();
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
   const parsed = stockInSchema.safeParse({
     productId: formData.get("productId"),
     quantity: formData.get("quantity"),

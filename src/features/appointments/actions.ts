@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 import { canTransitionAppointment } from "@/features/appointments/state";
 
 const appointmentSchema = z.object({
@@ -31,9 +32,7 @@ const statusSchema = z.object({
 });
 
 export async function createAppointmentAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "CUSTOMER") redirect("/login?error=forbidden");
+  const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
 
   const parsed = appointmentSchema.safeParse({
     petId: formData.get("petId"),
@@ -126,11 +125,7 @@ export async function createAppointmentAction(formData: FormData) {
 }
 
 export async function updateAppointmentStatusAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "VETERINARIAN" && session.role !== "RECEPTIONIST") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.APPOINTMENTS_MANAGE);
 
   const parsed = statusSchema.safeParse({
     appointmentId: formData.get("appointmentId"),

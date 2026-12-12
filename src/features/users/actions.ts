@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
-import { getCurrentSession } from "@/lib/auth/current-session";
+import { requirePermission } from "@/lib/auth/require-permission";
+import {
+  ensureRolePermissions,
+  PERMISSIONS,
+  ROLE_PERMISSION_MAP,
+} from "@/lib/permissions";
 
 const veterinarianSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -19,12 +24,59 @@ const groomerSchema = z.object({
   password: z.string().min(12).max(128),
 });
 
+const permissionCodeSchema = z.enum([
+  "business.manage",
+  "users.manage",
+  "customers.manage",
+  "pets.manage",
+  "appointments.manage",
+  "clinical.manage",
+  "inventory.manage",
+  "sales.manage",
+  "grooming.manage",
+  "inpatient.manage",
+  "reports.view",
+  "settings.manage",
+  "notifications.manage",
+  "customer.portal",
+]);
+
+const userSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(254),
+  password: z.string().min(12).max(128),
+  roleIds: z.array(z.string().cuid()).min(1),
+});
+
+const updateUserSchema = z.object({
+  userId: z.string().cuid(),
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(254),
+  active: z.boolean(),
+  roleIds: z.array(z.string().cuid()).min(1),
+});
+
+const roleSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  permissionCodes: z.array(permissionCodeSchema).min(1),
+});
+
+const updateRoleSchema = z.object({
+  roleId: z.string().cuid(),
+  name: z.string().trim().min(2).max(100),
+  permissionCodes: z.array(permissionCodeSchema).min(1),
+});
+
+function parsePermissionCodes(values: FormDataEntryValue[]) {
+  return values.flatMap((value) => {
+    if (typeof value !== "string") return [];
+    const parsed = permissionCodeSchema.safeParse(value);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
 export async function createVeterinarianAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
 
   const parsed = veterinarianSchema.safeParse({
     name: formData.get("name"),
@@ -37,11 +89,11 @@ export async function createVeterinarianAction(formData: FormData) {
   try {
     const passwordHash = await hashPassword(parsed.data.password);
     await prisma.$transaction(async (tx) => {
-      const role = await tx.role.upsert({
-        where: { name: "VETERINARIAN" },
-        create: { name: "VETERINARIAN" },
-        update: {},
-      });
+      const role = await ensureRolePermissions(
+        tx,
+        "VETERINARIAN",
+        ROLE_PERMISSION_MAP.VETERINARIAN,
+      );
       const user = await tx.user.create({
         data: {
           name: parsed.data.name,
@@ -75,11 +127,7 @@ export async function createVeterinarianAction(formData: FormData) {
 }
 
 export async function createGroomerAction(formData: FormData) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
 
   const parsed = groomerSchema.safeParse({
     name: formData.get("name"),
@@ -91,11 +139,11 @@ export async function createGroomerAction(formData: FormData) {
   try {
     const passwordHash = await hashPassword(parsed.data.password);
     await prisma.$transaction(async (tx) => {
-      const role = await tx.role.upsert({
-        where: { name: "GROOMER" },
-        create: { name: "GROOMER" },
-        update: {},
-      });
+      const role = await ensureRolePermissions(
+        tx,
+        "GROOMER",
+        ROLE_PERMISSION_MAP.GROOMER,
+      );
       const user = await tx.user.create({
         data: {
           name: parsed.data.name,
@@ -119,4 +167,217 @@ export async function createGroomerAction(formData: FormData) {
     redirect("/admin?groomerError=system");
   }
   redirect("/admin?groomerCreated=1");
+}
+
+export async function createUserAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const parsed = userSchema.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    roleIds: formData.getAll("roleIds"),
+  });
+  if (!parsed.success) redirect("/admin/users?error=invalid");
+
+  try {
+    const passwordHash = await hashPassword(parsed.data.password);
+    await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          name: parsed.data.name,
+          email: parsed.data.email.toLowerCase(),
+          passwordHash,
+          roles: {
+            create: parsed.data.roleIds.map((roleId) => ({ roleId })),
+          },
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "USER_CREATED",
+          metadata: { userId: user.id, roleIds: parsed.data.roleIds },
+        },
+      });
+    });
+  } catch (error) {
+    console.error("User creation failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/admin/users?error=system");
+  }
+  redirect("/admin/users?created=1");
+}
+
+export async function updateUserAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const parsed = updateUserSchema.safeParse({
+    userId: formData.get("userId"),
+    name: formData.get("name"),
+    email: formData.get("email"),
+    active: formData.get("active") === "true",
+    roleIds: formData.getAll("roleIds"),
+  });
+  if (!parsed.success) redirect("/admin/users?error=invalid");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: parsed.data.userId },
+        data: {
+          name: parsed.data.name,
+          email: parsed.data.email.toLowerCase(),
+          active: parsed.data.active,
+        },
+      });
+      await tx.userRole.deleteMany({
+        where: { userId: parsed.data.userId },
+      });
+      await tx.userRole.createMany({
+        data: parsed.data.roleIds.map((roleId) => ({
+          userId: parsed.data.userId,
+          roleId,
+        })),
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "USER_UPDATED",
+          metadata: {
+            userId: parsed.data.userId,
+            active: parsed.data.active,
+            roleIds: parsed.data.roleIds,
+          },
+        },
+      });
+    });
+  } catch (error) {
+    console.error("User update failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/admin/users?error=system");
+  }
+  redirect("/admin/users?updated=1");
+}
+
+export async function deactivateUserAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const userId = formData.get("userId");
+  if (typeof userId !== "string" || !userId) {
+    redirect("/admin/users?error=invalid");
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { active: false },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "USER_DEACTIVATED",
+          metadata: { userId },
+        },
+      });
+    });
+  } catch (error) {
+    console.error("User deactivation failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/admin/users?error=system");
+  }
+  redirect("/admin/users?deactivated=1");
+}
+
+export async function createRoleAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const permissionCodes = parsePermissionCodes(
+    formData.getAll("permissionCodes"),
+  );
+  const parsed = roleSchema.safeParse({
+    name: formData.get("name"),
+    permissionCodes,
+  });
+  if (!parsed.success) redirect("/admin/users?error=invalid");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const role = await ensureRolePermissions(
+        tx,
+        parsed.data.name,
+        parsed.data.permissionCodes,
+      );
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "ROLE_CREATED",
+          metadata: {
+            roleId: role.id,
+            permissionCodes: parsed.data.permissionCodes,
+          },
+        },
+      });
+    });
+  } catch (error) {
+    console.error("Role creation failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/admin/users?error=system");
+  }
+  redirect("/admin/users?roleCreated=1");
+}
+
+export async function updateRoleAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const permissionCodes = parsePermissionCodes(
+    formData.getAll("permissionCodes"),
+  );
+  const parsed = updateRoleSchema.safeParse({
+    roleId: formData.get("roleId"),
+    name: formData.get("name"),
+    permissionCodes,
+  });
+  if (!parsed.success) redirect("/admin/users?error=invalid");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.role.update({
+        where: { id: parsed.data.roleId },
+        data: { name: parsed.data.name },
+      });
+      await tx.rolePermission.deleteMany({
+        where: { roleId: parsed.data.roleId },
+      });
+      for (const permissionCode of parsed.data.permissionCodes) {
+        const permission = await tx.permission.upsert({
+          where: { code: permissionCode },
+          create: { code: permissionCode },
+          update: {},
+        });
+        await tx.rolePermission.create({
+          data: {
+            roleId: parsed.data.roleId,
+            permissionId: permission.id,
+          },
+        });
+      }
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "ROLE_UPDATED",
+          metadata: {
+            roleId: parsed.data.roleId,
+            permissionCodes: parsed.data.permissionCodes,
+          },
+        },
+      });
+    });
+  } catch (error) {
+    console.error("Role update failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/admin/users?error=system");
+  }
+  redirect("/admin/users?roleUpdated=1");
 }

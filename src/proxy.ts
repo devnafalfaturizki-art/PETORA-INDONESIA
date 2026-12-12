@@ -28,7 +28,7 @@ export async function proxy(request: NextRequest) {
 
   try {
     const session = await verifySessionToken(token);
-    if (!canAccessPortal(session.role, portal)) {
+    if (!canAccessPortal(session.permissions, portal)) {
       return NextResponse.redirect(
         new URL("/login?error=forbidden", request.url),
       );

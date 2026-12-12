@@ -21,9 +21,11 @@ const portalCopy: Record<
 
 export function PortalShell({
   role,
+  permissions = [],
   children,
 }: {
   role: PortalRole;
+  permissions?: readonly string[];
   children: ReactNode;
 }) {
   const copy = portalCopy[role];
@@ -47,13 +49,22 @@ export function PortalShell({
             <LayoutDashboard aria-hidden="true" className="size-5" />
             Dashboard
           </Link>
-          {role === "OWNER" && (
+          {role === "OWNER" && permissions.includes("reports.view") && (
             <Link
               href="/admin/reports"
               className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-sage hover:bg-white/10"
             >
               <LayoutDashboard aria-hidden="true" className="size-5" />
               Laporan & finance
+            </Link>
+          )}
+          {role === "OWNER" && permissions.includes("users.manage") && (
+            <Link
+              href="/admin/users"
+              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-sage hover:bg-white/10"
+            >
+              <LayoutDashboard aria-hidden="true" className="size-5" />
+              User & Role
             </Link>
           )}
         </nav>

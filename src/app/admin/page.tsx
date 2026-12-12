@@ -1,7 +1,6 @@
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getCurrentSession } from "@/lib/auth/current-session";
 import { prisma } from "@/lib/db";
 import { createCustomerAction } from "@/features/customers/actions";
 import { createServiceAction } from "@/features/services/actions";
@@ -23,7 +22,8 @@ import {
 } from "@/features/purchase-orders/actions";
 import { NotificationPanel } from "@/components/admin/notification-panel";
 import { DashboardSummary } from "@/components/admin/dashboard-summary";
-import { redirect } from "next/navigation";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 export const instant = false;
 
@@ -71,11 +71,7 @@ export default async function AdminPage({
     groomerCreated?: string;
   }>;
 }) {
-  const session = await getCurrentSession();
-  if (!session) redirect("/login");
-  if (session.role !== "OWNER" && session.role !== "ADMIN") {
-    redirect("/login?error=forbidden");
-  }
+  const session = await requirePermission(PERMISSIONS.BUSINESS_MANAGE);
 
   const params = await searchParams;
   const [
@@ -173,7 +169,7 @@ export default async function AdminPage({
   const error = errorKey ? errors[errorKey] : undefined;
 
   return (
-    <PortalShell role="OWNER">
+    <PortalShell role="OWNER" permissions={session.permissions}>
       <section>
         <p className="text-sm font-semibold text-forest/60">Dashboard</p>
         <h2 className="mt-2 text-3xl font-semibold text-forest">

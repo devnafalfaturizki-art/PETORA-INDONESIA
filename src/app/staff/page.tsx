@@ -29,6 +29,7 @@ const errors: Record<string, string> = {
   appointment: "Appointment tidak ditemukan.",
   status: "Appointment belum siap untuk rekam medis.",
   veterinarian: "Profil dokter belum tersedia.",
+  forbidden: "Akun tidak memiliki akses ke data tersebut.",
 };
 
 export default async function StaffPage({
@@ -56,7 +57,7 @@ export default async function StaffPage({
 
   if (session.role === "PETSHOP_STAFF") {
     return (
-      <PortalShell role="STAFF">
+      <PortalShell role="STAFF" permissions={session.permissions}>
         <section>
           <p className="text-sm font-semibold text-forest/60">POS</p>
           <h2 className="mt-2 text-3xl font-semibold text-forest">
@@ -74,7 +75,7 @@ export default async function StaffPage({
 
   if (session.role === "GROOMER") {
     return (
-      <PortalShell role="STAFF">
+      <PortalShell role="STAFF" permissions={session.permissions}>
         <section>
           <p className="text-sm font-semibold text-forest/60">Grooming</p>
           <h2 className="mt-2 text-3xl font-semibold text-forest">
@@ -107,8 +108,20 @@ export default async function StaffPage({
     redirect("/login?error=forbidden");
   }
 
-  const [appointments, pets, vaccines, veterinarian] = await Promise.all([
+  const veterinarian =
+    session.role === "VETERINARIAN"
+      ? await prisma.veterinarianProfile.findUnique({
+          where: { userId: session.userId },
+          select: { id: true, active: true },
+        })
+      : null;
+
+  const [appointments, pets, vaccines] = await Promise.all([
     prisma.appointment.findMany({
+      where:
+        session.role === "VETERINARIAN"
+          ? { veterinarianProfileId: veterinarian?.id ?? "__none__" }
+          : undefined,
       include: {
         pet: { select: { id: true, name: true } },
         customerProfile: {
@@ -129,12 +142,6 @@ export default async function StaffPage({
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
-    session.role === "VETERINARIAN"
-      ? prisma.veterinarianProfile.findUnique({
-          where: { userId: session.userId },
-          select: { id: true, active: true },
-        })
-      : Promise.resolve(null),
   ]);
 
   const errorKey =
@@ -142,7 +149,7 @@ export default async function StaffPage({
   const error = errorKey ? errors[errorKey] : undefined;
 
   return (
-    <PortalShell role="STAFF">
+    <PortalShell role="STAFF" permissions={session.permissions}>
       <section>
         <p className="text-sm font-semibold text-forest/60">Dashboard</p>
         <h2 className="mt-2 text-3xl font-semibold text-forest">

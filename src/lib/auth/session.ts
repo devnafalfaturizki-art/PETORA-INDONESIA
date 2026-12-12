@@ -4,15 +4,8 @@ import { getEnv } from "../env";
 
 const sessionSchema = z.object({
   sub: z.string().min(1),
-  role: z.enum([
-    "OWNER",
-    "ADMIN",
-    "VETERINARIAN",
-    "RECEPTIONIST",
-    "PETSHOP_STAFF",
-    "GROOMER",
-    "CUSTOMER",
-  ]),
+  role: z.string().min(1),
+  permissions: z.array(z.string()).default([]),
 });
 
 export type SessionRole = z.infer<typeof sessionSchema>["role"];
@@ -21,8 +14,12 @@ function getSecret() {
   return new TextEncoder().encode(getEnv().SESSION_SECRET);
 }
 
-export async function createSessionToken(userId: string, role: SessionRole) {
-  return new SignJWT({ role })
+export async function createSessionToken(
+  userId: string,
+  role: SessionRole,
+  permissions: readonly string[],
+) {
+  return new SignJWT({ role, permissions })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()
@@ -35,5 +32,9 @@ export async function verifySessionToken(token: string) {
     algorithms: ["HS256"],
   });
 
-  return sessionSchema.parse({ sub: payload.sub, role: payload.role });
+  return sessionSchema.parse({
+    sub: payload.sub,
+    role: payload.role,
+    permissions: payload.permissions,
+  });
 }
