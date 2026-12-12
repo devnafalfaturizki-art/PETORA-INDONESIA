@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PETORA INDONESIA
 
-## Getting Started
+PETORA INDONESIA adalah aplikasi self-hosted, single-tenant untuk
+pengelolaan petshop dan klinik hewan. Repository ini sedang dikembangkan
+secara bertahap sesuai `AGENTS.md`.
 
-First, run the development server:
+## Phase 0
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Phase 0 menyediakan fondasi Next.js App Router, TypeScript, Tailwind,
+Prisma/PostgreSQL, validasi environment, test, health endpoint, dan
+Docker Compose development.
+
+## Menjalankan lokal
+
+1. Salin environment:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Jalankan PostgreSQL:
+
+   ```bash
+   docker compose up -d database
+   ```
+
+3. Generate client dan jalankan migration:
+
+   ```bash
+   npm run prisma:generate
+   npm run prisma:migrate
+   ```
+
+   Pastikan `SESSION_SECRET` di `.env` berisi minimal 32 karakter acak.
+
+4. Jalankan aplikasi:
+
+   ```bash
+   npm run dev
+   ```
+
+Health check tersedia di `http://localhost:3000/api/health`.
+
+Setelah setup owner selesai, owner/admin dapat membuat akun pelanggan
+melalui `/admin`. Pelanggan dapat masuk melalui `/login` dan mengelola
+profil hewan melalui `/customer`.
+
+Owner/admin dapat membuat layanan, akun dokter, dan vaksin melalui
+`/admin`. Pelanggan dapat membuat appointment melalui `/customer`.
+Dokter melalui `/staff` dapat mengubah status appointment, membuat
+rekam medis/prescription, dan mencatat vaksinasi.
+
+Owner/admin melalui `/admin` dapat mengelola kategori, supplier,
+produk, stok, purchase order, POS, pembayaran, dan refund. Setiap
+penjualan/refund memperbarui stok secara atomik dan mencatat movement.
+
+Groomer dapat mengelola pekerjaan grooming melalui `/staff`.
+Veterinarian dapat mengelola rawat inap dan monitoring. Owner/admin dapat
+mengirim notifikasi pelanggan. Pelanggan dapat melihat katalog, membuat
+pesanan, dan menandai notifikasi sebagai dibaca melalui `/customer`.
+
+Owner/admin dapat membuka `/admin/reports` untuk melihat laporan periode,
+mencatat pengeluaran, dan mengunduh laporan penjualan CSV.
+
+## Production
+
+```sh
+cp .env.example .env
+chmod 600 .env
+scripts/install.sh
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Dokumentasi lengkap tersedia di `docs/installation.md` dan
+`docs/backup-restore.md`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quality gates
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run prisma:validate
+docker compose config
+```
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Detail arsitektur dan status fase tersedia di `docs/architecture.md` dan
+`docs/roadmap.md`.
