@@ -1,21 +1,24 @@
 # Changelog
 
-## 0.1.0 - Phase 0–8
+## 0.1.0
 
-- Next.js App Router, TypeScript, Tailwind, Prisma, PostgreSQL.
-- Authentication, RBAC, setup owner, audit log.
-- Customer, pet ownership, and privacy checks.
-- Appointment, clinical records, prescriptions, and vaccination.
-- Inventory, purchase order, POS, payment, refund.
-- Grooming, inpatient, notifications, catalog, customer orders.
-- Dashboard, reports, CSV export, expense.
-- Production Dockerfile, Compose, installer, backup/restore/update.
+Rilis awal PETORA INDONESIA.
 
-## 0.1.0 - Phase 9 hardening
+### Fitur
 
-- Prisma 7 PostgreSQL adapter and patched dependency override.
-- Security headers and login rate limiter tests.
-- RBAC/session regression tests.
-- Bounded admin queries.
-- Release validation with audit and Docker build.
-- Security, performance, and release documentation.
+- Portal Admin / Owner, Dokter / Staff, dan Pelanggan.
+- Authentication, RBAC, setup owner, dan audit log.
+- Customer, profil hewan, ownership, dan privacy check.
+- Appointment, rekam medis, diagnosis, treatment, prescription, dan vaksin.
+- Produk, kategori, supplier, purchase order, stok, POS, payment, dan refund.
+- Grooming, rawat inap, notifikasi, katalog, dan pesanan pelanggan.
+- Dashboard, laporan periode, CSV export, dan pengeluaran.
+- Installation Wizard, Docker production, backup, restore, update, dan QA.
+
+### Hardening
+
+- Prisma 7 PostgreSQL adapter.
+- Security headers dan login rate limit.
+- Session/token dan RBAC regression test.
+- Bounded query untuk daftar admin.
+- Dependency audit dan release gate.

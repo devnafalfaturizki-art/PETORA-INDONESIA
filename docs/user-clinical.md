@@ -2,17 +2,34 @@
 
 ## Portal staff
 
-- Veterinarian: appointment, rekam medis, diagnosis, tindakan, resep,
+Portal `/staff` menampilkan fungsi sesuai role:
+
+- **VETERINARIAN**: appointment, rekam medis, diagnosis, tindakan, resep,
   vaksinasi, rawat inap, dan monitoring.
-- Receptionist: appointment dan status kunjungan.
-- Groomer: pekerjaan grooming dan status.
-- Petshop staff: POS, penjualan, dan refund.
+- **RECEPTIONIST**: appointment dan status kunjungan.
+- **GROOMER**: pekerjaan grooming dan status.
+- **PETSHOP_STAFF**: POS, penjualan, dan refund.
+
+## Appointment
+
+Status appointment mengikuti workflow:
+
+`REQUESTED -> CONFIRMED -> CHECKED_IN -> IN_PROGRESS -> COMPLETED`
+
+Status `CANCELLED` dapat digunakan pada tahap yang masih diizinkan.
 
 ## Rekam medis
 
-Dokter hanya dapat membuat rekam medis pada appointment yang sudah
-check-in atau sedang diperiksa. Dokter dapat memilih apakah rekam medis
-ditampilkan kepada pelanggan.
+Dokter dapat membuat rekam medis setelah appointment check-in atau sedang
+diperiksa. Dokter mencatat keluhan, pemeriksaan, vital sign, diagnosis,
+tindakan, resep, dan catatan.
+
+Dokter dapat memilih apakah rekam medis dibagikan kepada pelanggan.
+
+## Vaksinasi
+
+Catat jenis vaksin, tanggal pemberian, batch/lot, jadwal berikutnya, dan
+catatan. Jadwal berikutnya harus lebih lambat dari tanggal pemberian.
 
 ## Audit
 

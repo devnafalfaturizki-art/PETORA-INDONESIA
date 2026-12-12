@@ -1,20 +1,21 @@
-# Performance Review
+# Performance
 
-## Current controls
+## Kontrol yang tersedia
 
-- Database indexes for common ownership, schedule, stock, and report filters.
-- Admin lists capped to bounded server queries.
-- Reports filter by date range.
-- Sales export streams a generated CSV response.
-- Prisma client uses a single runtime instance.
+- Index untuk ownership, jadwal, stok, dan report.
+- Daftar admin dibatasi pada jumlah server query yang aman.
+- Report dan CSV menggunakan rentang tanggal.
+- Prisma client menggunakan satu instance runtime.
+- Health endpoint memeriksa database tanpa membocorkan secret.
 
-## Review checklist
+## Pengukuran staging
 
-- Measure `/api/health` under normal and database-degraded conditions.
-- Test admin pages with 10k customers/products.
-- Confirm report query duration with one year of sales.
-- Confirm CSV export memory usage for large result sets.
-- Run load test against login, dashboard, and health endpoints.
+Sebelum menyatakan kapasitas production:
 
-This repository does not claim a production capacity number without
-staging measurements.
+1. Ukur `/api/health` saat database normal dan degraded.
+2. Uji admin dengan 10.000 pelanggan dan produk.
+3. Ukur report satu tahun penjualan.
+4. Ukur memory CSV export dengan dataset besar.
+5. Jalankan load test login, dashboard, dan health.
+
+Tidak ada angka kapasitas yang dijanjikan tanpa pengukuran staging.

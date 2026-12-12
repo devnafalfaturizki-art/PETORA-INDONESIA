@@ -1,30 +1,39 @@
-# Security Hardening
+# Security
 
-## Application controls
+## Kontrol aplikasi
 
-- Session cookie: HttpOnly, SameSite=Lax, Secure in production.
-- Passwords: bcrypt cost 12.
-- Session token: signed JWT HS256 with 8-hour expiry.
-- Server actions: Next.js origin validation.
-- RBAC: enforced in proxy and server actions.
-- Login rate limit: five attempts per IP/email in 15 minutes.
-- Security headers: CSP, frame denial, no sniffing, referrer policy,
-  permissions policy, and cross-origin isolation headers.
-- CSV export: owner/admin only and formula values neutralized.
-- Database: private on the internal Docker network.
+- Password bcrypt cost 12.
+- Session JWT HS256 dengan expiry 8 jam.
+- Cookie HttpOnly, SameSite=Lax, Secure pada production.
+- Login rate limit lima percobaan per IP/email dalam 15 menit.
+- RBAC di proxy dan Server Actions.
+- Ownership check untuk pelanggan dan hewan.
+- Rekam medis dibagikan hanya melalui flag eksplisit.
+- CSV export dibatasi OWNER/ADMIN dan menetralkan formula spreadsheet.
 
-## Secret handling
+## Security headers
 
-`.env` is excluded from Git and must be permission `600`. `SESSION_SECRET`
-and PostgreSQL credentials are not written to image or logs.
+- Content-Security-Policy.
+- X-Frame-Options: DENY.
+- X-Content-Type-Options: nosniff.
+- Referrer-Policy.
+- Permissions-Policy.
+- Cross-Origin-Opener-Policy.
+- Cross-Origin-Resource-Policy.
 
-## Security review scope
+## Secret dan storage
 
-Review:
+- `.env` dikecualikan dari Git dan wajib permission `600`.
+- `SESSION_SECRET` dan credential PostgreSQL tidak masuk image.
+- Database berada pada network internal Docker.
+- Upload menggunakan named volume `/app/uploads`.
+- Runtime container berjalan sebagai user non-root.
 
-- Role checks on every server action.
-- Ownership checks on customer/pet data.
-- Medical record visibility flag.
-- Database transaction boundaries.
-- CSV formula neutralization.
-- Docker runtime user and network exposure.
+## Review operasional
+
+- Periksa role pada setiap Server Action.
+- Periksa ownership sebelum membaca atau mengubah data pelanggan.
+- Periksa transaction boundary pada sale, refund, purchase order, dan rekam
+  medis.
+- Periksa log untuk credential, cookie, atau secret.
+- Jalankan dependency audit dan release gate sebelum publish.

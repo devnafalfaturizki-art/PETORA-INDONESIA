@@ -1,31 +1,39 @@
-# Release Checklist
+# Release dan QA
 
-## Required gates
+## Gate rilis
 
 ```sh
 npm run release:check
 ```
 
-The release script runs formatting, lint, typecheck, tests, dependency
-audit, Prisma validation, production build, Docker image build, and Compose
-config validation.
+Gate menjalankan:
 
-## Release procedure
+- Format dan lint.
+- TypeScript typecheck.
+- Unit/regression test.
+- Dependency audit.
+- Prisma schema validation.
+- Next.js production build.
+- Docker image build.
+- Docker Compose config validation.
 
-1. Confirm all Phase 9 review items are closed.
-2. Run `npm run release:check`.
-3. Run clean staging install from `docker-compose.prod.yml`.
-4. Test setup wizard, login/logout, customer/pet privacy, clinical flow,
-   POS/refund, backup/restore, and upgrade.
-   - `npm run qa:restore`
-   - `npm run qa:update`
-     Both QA commands use isolated Docker projects and clean up their
-     database volumes after the test.
-5. Tag a pinned release and update `CHANGELOG.md`.
-6. Publish image and release package with checksum.
+## Prosedur rilis
+
+1. Jalankan `npm run release:check`.
+2. Jalankan instalasi bersih pada staging.
+3. Uji setup, login/logout, customer/pet privacy, clinical flow, POS/refund,
+   backup/restore, dan update.
+4. Jalankan:
+
+   ```sh
+   npm run qa:restore
+   npm run qa:update
+   ```
+
+5. Perbarui `CHANGELOG.md`.
+6. Buat tag pinned dan release package dengan checksum.
 
 ## Rollback
 
-Keep the previous image tag and database backup. Restore the previous image
-and database backup only after confirming the target backup and warning the
-operator that restore overwrites data.
+Pertahankan image sebelumnya dan backup database terbaru. Rollback
+memerlukan konfirmasi operator karena restore menimpa database.

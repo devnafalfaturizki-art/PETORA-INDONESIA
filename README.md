@@ -1,68 +1,40 @@
 # PETORA INDONESIA
 
-PETORA INDONESIA adalah aplikasi self-hosted, single-tenant untuk
-pengelolaan petshop dan klinik hewan. Repository ini sedang dikembangkan
-secara bertahap sesuai `AGENTS.md`.
+PETORA INDONESIA adalah aplikasi web **self-hosted, single-tenant** untuk
+pengelolaan petshop dan klinik hewan. Setiap instalasi menggunakan satu
+database PostgreSQL dan melayani satu bisnis.
 
-## Phase 0
+## Portal
 
-Phase 0 menyediakan fondasi Next.js App Router, TypeScript, Tailwind,
-Prisma/PostgreSQL, validasi environment, test, health endpoint, dan
-Docker Compose development.
+- **Admin / Owner**: pelanggan, staf, layanan, inventori, POS, finance,
+  laporan, konfigurasi, dan audit.
+- **Dokter / Staff**: appointment, rekam medis, vaksinasi, grooming,
+  rawat inap, dan POS untuk petshop staff.
+- **Pelanggan**: profil hewan, appointment, rekam medis yang dibagikan,
+  vaksinasi, notifikasi, katalog, dan pesanan.
 
-## Menjalankan lokal
+## Teknologi
 
-1. Salin environment:
+- Next.js App Router dan TypeScript
+- Tailwind CSS
+- PostgreSQL dan Prisma 7
+- Docker Compose
+- Vitest dan ESLint
 
-   ```bash
-   cp .env.example .env
-   ```
+## Menjalankan development
 
-2. Jalankan PostgreSQL:
+```sh
+cp .env.example .env
+docker compose up -d database
+npm run prisma:generate
+npm run prisma:migrate
+npm run dev
+```
 
-   ```bash
-   docker compose up -d database
-   ```
+Pastikan `SESSION_SECRET` berisi minimal 32 karakter acak. Health check:
+`http://localhost:3000/api/health`.
 
-3. Generate client dan jalankan migration:
-
-   ```bash
-   npm run prisma:generate
-   npm run prisma:migrate
-   ```
-
-   Pastikan `SESSION_SECRET` di `.env` berisi minimal 32 karakter acak.
-
-4. Jalankan aplikasi:
-
-   ```bash
-   npm run dev
-   ```
-
-Health check tersedia di `http://localhost:3000/api/health`.
-
-Setelah setup owner selesai, owner/admin dapat membuat akun pelanggan
-melalui `/admin`. Pelanggan dapat masuk melalui `/login` dan mengelola
-profil hewan melalui `/customer`.
-
-Owner/admin dapat membuat layanan, akun dokter, dan vaksin melalui
-`/admin`. Pelanggan dapat membuat appointment melalui `/customer`.
-Dokter melalui `/staff` dapat mengubah status appointment, membuat
-rekam medis/prescription, dan mencatat vaksinasi.
-
-Owner/admin melalui `/admin` dapat mengelola kategori, supplier,
-produk, stok, purchase order, POS, pembayaran, dan refund. Setiap
-penjualan/refund memperbarui stok secara atomik dan mencatat movement.
-
-Groomer dapat mengelola pekerjaan grooming melalui `/staff`.
-Veterinarian dapat mengelola rawat inap dan monitoring. Owner/admin dapat
-mengirim notifikasi pelanggan. Pelanggan dapat melihat katalog, membuat
-pesanan, dan menandai notifikasi sebagai dibaca melalui `/customer`.
-
-Owner/admin dapat membuka `/admin/reports` untuk melihat laporan periode,
-mencatat pengeluaran, dan mengunduh laporan penjualan CSV.
-
-## Production
+## Instalasi production
 
 ```sh
 cp .env.example .env
@@ -70,23 +42,25 @@ chmod 600 .env
 scripts/install.sh
 ```
 
-Dokumentasi lengkap tersedia di `docs/installation.md` dan
-`docs/backup-restore.md`.
-
-Panduan pengguna tersedia di `docs/user-admin.md`,
-`docs/user-clinical.md`, dan `docs/user-customer.md`.
+Lihat [panduan instalasi](./docs/installation.md), [backup dan restore](./docs/backup-restore.md),
+serta [indeks dokumentasi](./docs/index.md).
 
 ## Quality gates
 
-```bash
-npm run format:check
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm run prisma:validate
-docker compose config
+```sh
+npm run release:check
 ```
 
-Detail arsitektur dan status fase tersedia di `docs/architecture.md` dan
-`docs/roadmap.md`.
+Gate ini menjalankan format, lint, typecheck, test, dependency audit,
+Prisma validation, build, Docker image build, dan validasi Compose.
+
+## Dokumentasi
+
+- [Arsitektur](./docs/architecture.md)
+- [Admin / Owner](./docs/user-admin.md)
+- [Dokter / Staff](./docs/user-clinical.md)
+- [Pelanggan](./docs/user-customer.md)
+- [Security](./docs/security.md)
+- [Performance](./docs/performance.md)
+- [Release](./docs/release.md)
+- [Changelog](./CHANGELOG.md)
