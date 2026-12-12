@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth/current-session";
 import { getSalesExportRows } from "@/features/reports/report-data";
 import { toCsv } from "@/features/reports/csv";
+import { getLocalDateRange } from "@/lib/date";
+import { prisma } from "@/lib/db";
 
 export async function GET(request: NextRequest) {
   const session = await getCurrentSession();
@@ -13,15 +15,24 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = request.nextUrl;
-  const from = new Date(`${searchParams.get("from") ?? ""}T00:00:00`);
-  const to = new Date(`${searchParams.get("to") ?? ""}T23:59:59`);
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) {
+  const businessProfile = await prisma.businessProfile.findFirst({
+    select: { timezone: true },
+  });
+  const range = getLocalDateRange(
+    businessProfile?.timezone ?? "Asia/Jakarta",
+    searchParams.get("from") ?? "",
+    searchParams.get("to") ?? "",
+  );
+  if (!range) {
     return NextResponse.json({ error: "Invalid date range" }, { status: 400 });
   }
 
   let sales;
   try {
-    sales = await getSalesExportRows({ from, to });
+    sales = await getSalesExportRows({
+      from: range.start,
+      to: range.end,
+    });
   } catch (error) {
     console.error("Sales export failed", {
       error: error instanceof Error ? error.name : "UnknownError",

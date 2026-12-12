@@ -10,14 +10,24 @@ const vaccineSchema = z.object({
   manufacturer: z.string().trim().max(100).optional(),
 });
 
-const vaccinationRecordSchema = z.object({
-  petId: z.string().cuid(),
-  vaccineId: z.string().cuid(),
-  administeredAt: z.coerce.date(),
-  batchNumber: z.string().trim().max(100).optional(),
-  nextDueAt: z.coerce.date().optional(),
-  notes: z.string().trim().max(1000).optional(),
-});
+const vaccinationRecordSchema = z
+  .object({
+    petId: z.string().cuid(),
+    vaccineId: z.string().cuid(),
+    administeredAt: z.coerce.date(),
+    batchNumber: z.string().trim().max(100).optional(),
+    nextDueAt: z.coerce.date().optional(),
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .refine(
+    (data) =>
+      !data.nextDueAt ||
+      data.nextDueAt.getTime() > data.administeredAt.getTime(),
+    {
+      message: "Next due date must be after administered date",
+      path: ["nextDueAt"],
+    },
+  );
 
 export async function createVaccineAction(formData: FormData) {
   const session = await getCurrentSession();

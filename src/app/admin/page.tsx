@@ -42,6 +42,7 @@ const errors: Record<string, string> = {
   systemInventory: "Operasi inventori gagal.",
   invalidSale: "Periksa produk, jumlah, dan metode pembayaran.",
   systemSale: "Penjualan gagal diproses.",
+  stockSale: "Stok tidak mencukupi untuk penjualan.",
   invalidPurchaseOrder: "Periksa supplier, produk, jumlah, dan harga.",
   systemPurchaseOrder: "Purchase order gagal diproses.",
 };
@@ -156,7 +157,9 @@ export default async function AdminPage({
       ? "invalidSale"
       : params.saleError === "system"
         ? "systemSale"
-        : undefined) ??
+        : params.saleError === "stock"
+          ? "stockSale"
+          : undefined) ??
     (params.purchaseOrderError === "invalid"
       ? "invalidPurchaseOrder"
       : params.purchaseOrderError === "system"

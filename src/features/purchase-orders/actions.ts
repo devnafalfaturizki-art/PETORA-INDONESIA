@@ -83,10 +83,13 @@ export async function receivePurchaseOrderAction(formData: FormData) {
       if (!order || order.status !== "ORDERED") {
         throw new Error("PURCHASE_ORDER_NOT_RECEIVABLE");
       }
-      await tx.purchaseOrder.update({
-        where: { id: order.id },
+      const received = await tx.purchaseOrder.updateMany({
+        where: { id: order.id, status: "ORDERED" },
         data: { status: "RECEIVED", receivedAt: new Date() },
       });
+      if (received.count !== 1) {
+        throw new Error("PURCHASE_ORDER_NOT_RECEIVABLE");
+      }
       for (const item of order.items) {
         await tx.product.update({
           where: { id: item.productId },

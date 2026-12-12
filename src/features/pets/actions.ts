@@ -50,7 +50,15 @@ export async function createPetAction(formData: FormData) {
   const parsed = parsePetForm(formData);
   if (!parsed.success) redirect("/customer?petError=invalid");
 
-  const profileId = await getCustomerProfileId(session.userId);
+  let profileId;
+  try {
+    profileId = await getCustomerProfileId(session.userId);
+  } catch (error) {
+    console.error("Customer profile lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?petError=system");
+  }
   if (!profileId) redirect("/customer?petError=profile");
 
   try {
@@ -75,7 +83,7 @@ export async function createPetAction(formData: FormData) {
     console.error("Pet creation failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });
-    redirect("/customer?petError=system");
+    redirect("/customer?petError=forbidden");
   }
 
   redirect("/customer?petCreated=1");
@@ -94,7 +102,15 @@ export async function updatePetAction(formData: FormData) {
   const parsed = parsePetForm(formData);
   if (!parsed.success) redirect("/customer?petError=invalid");
 
-  const profileId = await getCustomerProfileId(session.userId);
+  let profileId;
+  try {
+    profileId = await getCustomerProfileId(session.userId);
+  } catch (error) {
+    console.error("Customer profile lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?petError=system");
+  }
   if (!profileId) redirect("/customer?petError=profile");
 
   let pet;
@@ -159,7 +175,15 @@ export async function deactivatePetAction(formData: FormData) {
     redirect("/customer?petError=invalid");
   }
 
-  const profileId = await getCustomerProfileId(session.userId);
+  let profileId;
+  try {
+    profileId = await getCustomerProfileId(session.userId);
+  } catch (error) {
+    console.error("Customer profile lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?petError=system");
+  }
   if (!profileId) redirect("/customer?petError=profile");
 
   let pet;

@@ -18,6 +18,9 @@
     "docker:prod:build": "docker compose -f docker-compose.prod.yml build app",
     "docker:prod:up": "docker compose -f docker-compose.prod.yml up -d --wait",
     "docker:prod:down": "docker compose -f docker-compose.prod.yml down",
+    "qa:restore": "scripts/qa-restore.sh",
+    "qa:update": "scripts/qa-update.sh",
+    "qa:all": "scripts/qa-restore.sh && scripts/qa-update.sh",
     "release:check": "scripts/validate-release.sh"
   },
   "dependencies": {

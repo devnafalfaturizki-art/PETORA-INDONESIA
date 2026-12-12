@@ -9,7 +9,12 @@ import { canTransitionAppointment } from "@/features/appointments/state";
 const appointmentSchema = z.object({
   petId: z.string().cuid(),
   serviceId: z.string().cuid(),
-  scheduledAt: z.coerce.date(),
+  scheduledAt: z.coerce
+    .date()
+    .refine(
+      (date) => date.getTime() > Date.now(),
+      "Scheduled time must be in the future",
+    ),
   notes: z.string().trim().max(1000).optional(),
 });
 
@@ -38,26 +43,50 @@ export async function createAppointmentAction(formData: FormData) {
   });
   if (!parsed.success) redirect("/customer?appointmentError=invalid");
 
-  const profile = await prisma.customerProfile.findUnique({
-    where: { userId: session.userId },
-    select: { id: true },
-  });
+  let profile;
+  try {
+    profile = await prisma.customerProfile.findUnique({
+      where: { userId: session.userId },
+      select: { id: true },
+    });
+  } catch (error) {
+    console.error("Customer profile lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?appointmentError=system");
+  }
   if (!profile) redirect("/customer?appointmentError=profile");
 
-  const pet = await prisma.pet.findFirst({
-    where: {
-      id: parsed.data.petId,
-      customerProfileId: profile.id,
-      active: true,
-    },
-    select: { id: true },
-  });
+  let pet;
+  try {
+    pet = await prisma.pet.findFirst({
+      where: {
+        id: parsed.data.petId,
+        customerProfileId: profile.id,
+        active: true,
+      },
+      select: { id: true },
+    });
+  } catch (error) {
+    console.error("Pet lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?appointmentError=system");
+  }
   if (!pet) redirect("/customer?appointmentError=forbidden");
 
-  const service = await prisma.service.findFirst({
-    where: { id: parsed.data.serviceId, active: true },
-    select: { id: true, price: true },
-  });
+  let service;
+  try {
+    service = await prisma.service.findFirst({
+      where: { id: parsed.data.serviceId, active: true },
+      select: { id: true, price: true },
+    });
+  } catch (error) {
+    console.error("Service lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?appointmentError=system");
+  }
   if (!service) redirect("/customer?appointmentError=service");
 
   try {
@@ -99,12 +128,7 @@ export async function createAppointmentAction(formData: FormData) {
 export async function updateAppointmentStatusAction(formData: FormData) {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
-  if (
-    session.role !== "VETERINARIAN" &&
-    session.role !== "RECEPTIONIST" &&
-    session.role !== "PETSHOP_STAFF" &&
-    session.role !== "GROOMER"
-  ) {
+  if (session.role !== "VETERINARIAN" && session.role !== "RECEPTIONIST") {
     redirect("/login?error=forbidden");
   }
 
@@ -133,10 +157,16 @@ export async function updateAppointmentStatusAction(formData: FormData) {
   }
 
   try {
-    await prisma.appointment.update({
-      where: { id: parsed.data.appointmentId },
+    const updated = await prisma.appointment.updateMany({
+      where: {
+        id: parsed.data.appointmentId,
+        status: appointment.status,
+      },
       data: { status: parsed.data.status },
     });
+    if (updated.count !== 1) {
+      throw new Error("APPOINTMENT_STATUS_CONFLICT");
+    }
     await prisma.auditLog.create({
       data: {
         actorId: session.userId,
@@ -148,6 +178,12 @@ export async function updateAppointmentStatusAction(formData: FormData) {
       },
     });
   } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "APPOINTMENT_STATUS_CONFLICT"
+    ) {
+      redirect("/staff?appointmentError=transition");
+    }
     console.error("Appointment status update failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });

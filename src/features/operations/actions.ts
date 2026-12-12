@@ -4,11 +4,20 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getCurrentSession } from "@/lib/auth/current-session";
+import {
+  canTransitionGrooming,
+  canTransitionInpatient,
+} from "@/features/operations/state";
 
 const groomingSchema = z.object({
   petId: z.string().cuid(),
   serviceName: z.string().trim().min(2).max(100),
-  scheduledAt: z.coerce.date(),
+  scheduledAt: z.coerce
+    .date()
+    .refine(
+      (date) => date.getTime() > Date.now(),
+      "Scheduled time must be in the future",
+    ),
   notes: z.string().trim().max(1000).optional(),
 });
 
@@ -35,22 +44,19 @@ const inpatientStatusSchema = z.object({
   monitoringNotes: z.string().trim().max(2000).optional(),
 });
 
-async function requireOperationsRole() {
+async function requireOperationsRole(
+  allowedRoles: Array<"OWNER" | "ADMIN" | "GROOMER" | "VETERINARIAN">,
+) {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
-  if (
-    session.role !== "OWNER" &&
-    session.role !== "ADMIN" &&
-    session.role !== "GROOMER" &&
-    session.role !== "VETERINARIAN"
-  ) {
+  if (!allowedRoles.some((role) => role === session.role)) {
     redirect("/login?error=forbidden");
   }
   return session;
 }
 
 export async function createGroomingAction(formData: FormData) {
-  const session = await requireOperationsRole();
+  const session = await requireOperationsRole(["OWNER", "ADMIN", "GROOMER"]);
   const parsed = groomingSchema.safeParse({
     petId: formData.get("petId"),
     serviceName: formData.get("serviceName"),
@@ -95,18 +101,39 @@ export async function createGroomingAction(formData: FormData) {
 }
 
 export async function updateGroomingStatusAction(formData: FormData) {
-  const session = await requireOperationsRole();
+  const session = await requireOperationsRole(["OWNER", "ADMIN", "GROOMER"]);
   const parsed = statusSchema.safeParse({
     id: formData.get("id"),
     status: formData.get("status"),
   });
   if (!parsed.success) redirect("/staff?operationError=invalid");
 
+  let current;
   try {
-    await prisma.groomingJob.update({
+    current = await prisma.groomingJob.findUnique({
       where: { id: parsed.data.id },
+      select: { status: true },
+    });
+  } catch (error) {
+    console.error("Grooming lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/staff?operationError=system");
+  }
+
+  if (!current) redirect("/staff?operationError=not-found");
+  if (!canTransitionGrooming(current.status, parsed.data.status)) {
+    redirect("/staff?operationError=transition");
+  }
+
+  try {
+    const updated = await prisma.groomingJob.updateMany({
+      where: { id: parsed.data.id, status: current.status },
       data: { status: parsed.data.status },
     });
+    if (updated.count !== 1) {
+      throw new Error("GROOMING_STATUS_CONFLICT");
+    }
     await prisma.auditLog.create({
       data: {
         actorId: session.userId,
@@ -115,6 +142,12 @@ export async function updateGroomingStatusAction(formData: FormData) {
       },
     });
   } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "GROOMING_STATUS_CONFLICT"
+    ) {
+      redirect("/staff?operationError=transition");
+    }
     console.error("Grooming status update failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });
@@ -124,7 +157,11 @@ export async function updateGroomingStatusAction(formData: FormData) {
 }
 
 export async function createInpatientAction(formData: FormData) {
-  const session = await requireOperationsRole();
+  const session = await requireOperationsRole([
+    "OWNER",
+    "ADMIN",
+    "VETERINARIAN",
+  ]);
   const parsed = inpatientSchema.safeParse({
     petId: formData.get("petId"),
     kennel: formData.get("kennel"),
@@ -167,7 +204,11 @@ export async function createInpatientAction(formData: FormData) {
 }
 
 export async function updateInpatientAction(formData: FormData) {
-  const session = await requireOperationsRole();
+  const session = await requireOperationsRole([
+    "OWNER",
+    "ADMIN",
+    "VETERINARIAN",
+  ]);
   const parsed = inpatientStatusSchema.safeParse({
     id: formData.get("id"),
     status: formData.get("status"),
@@ -175,9 +216,27 @@ export async function updateInpatientAction(formData: FormData) {
   });
   if (!parsed.success) redirect("/staff?operationError=invalid");
 
+  let current;
   try {
-    await prisma.inpatientStay.update({
+    current = await prisma.inpatientStay.findUnique({
       where: { id: parsed.data.id },
+      select: { status: true },
+    });
+  } catch (error) {
+    console.error("Inpatient lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/staff?operationError=system");
+  }
+
+  if (!current) redirect("/staff?operationError=not-found");
+  if (!canTransitionInpatient(current.status, parsed.data.status)) {
+    redirect("/staff?operationError=transition");
+  }
+
+  try {
+    const updated = await prisma.inpatientStay.updateMany({
+      where: { id: parsed.data.id, status: current.status },
       data: {
         status: parsed.data.status,
         monitoringNotes: parsed.data.monitoringNotes,
@@ -185,6 +244,9 @@ export async function updateInpatientAction(formData: FormData) {
           parsed.data.status === "DISCHARGED" ? new Date() : undefined,
       },
     });
+    if (updated.count !== 1) {
+      throw new Error("INPATIENT_STATUS_CONFLICT");
+    }
     await prisma.auditLog.create({
       data: {
         actorId: session.userId,
@@ -196,6 +258,12 @@ export async function updateInpatientAction(formData: FormData) {
       },
     });
   } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "INPATIENT_STATUS_CONFLICT"
+    ) {
+      redirect("/staff?operationError=transition");
+    }
     console.error("Inpatient update failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });

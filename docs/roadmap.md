@@ -17,5 +17,5 @@
       finance sederhana.
 - [x] Phase 8 - Docker production, wizard setup, installer, migration,
       backup/restore, update, dan dokumentasi deployment.
-- [ ] Phase 9 - hardening/release checklist diterapkan; restore/upgrade
-      staging dan QA produksi masih menunggu environment persetujuan.
+- [x] Phase 9 - hardening, regression, security/performance, restore/update
+      QA, dan release checklist.

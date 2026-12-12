@@ -73,6 +73,9 @@ scripts/install.sh
 Dokumentasi lengkap tersedia di `docs/installation.md` dan
 `docs/backup-restore.md`.
 
+Panduan pengguna tersedia di `docs/user-admin.md`,
+`docs/user-clinical.md`, dan `docs/user-customer.md`.
+
 ## Quality gates
 
 ```bash

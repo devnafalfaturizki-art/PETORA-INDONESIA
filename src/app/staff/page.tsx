@@ -8,6 +8,8 @@ import { updateAppointmentStatusAction } from "@/features/appointments/actions";
 import { createMedicalRecordAction } from "@/features/clinical/actions";
 import { createVaccinationRecordAction } from "@/features/vaccinations/actions";
 import { OperationsPanel } from "@/components/staff/operations-panel";
+import { StaffPosPanel } from "@/components/staff/pos-panel";
+import { formatDateTime } from "@/lib/date";
 
 export const instant = false;
 
@@ -39,20 +41,72 @@ export default async function StaffPage({
     recordCreated?: string;
     vaccinationError?: string;
     vaccinationCreated?: string;
+    saleError?: string;
+    saleCreated?: string;
+    saleRefunded?: string;
+    operationError?: string;
+    operationCreated?: string;
+    operationUpdated?: string;
   }>;
 }) {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
-  if (
-    session.role !== "VETERINARIAN" &&
-    session.role !== "RECEPTIONIST" &&
-    session.role !== "PETSHOP_STAFF" &&
-    session.role !== "GROOMER"
-  ) {
+
+  const params = await searchParams;
+
+  if (session.role === "PETSHOP_STAFF") {
+    return (
+      <PortalShell role="STAFF">
+        <section>
+          <p className="text-sm font-semibold text-forest/60">POS</p>
+          <h2 className="mt-2 text-3xl font-semibold text-forest">
+            Penjualan petshop
+          </h2>
+          <StaffPosPanel
+            saleError={params.saleError}
+            saleCreated={params.saleCreated}
+            saleRefunded={params.saleRefunded}
+          />
+        </section>
+      </PortalShell>
+    );
+  }
+
+  if (session.role === "GROOMER") {
+    return (
+      <PortalShell role="STAFF">
+        <section>
+          <p className="text-sm font-semibold text-forest/60">Grooming</p>
+          <h2 className="mt-2 text-3xl font-semibold text-forest">
+            Pekerjaan grooming
+          </h2>
+          {params.operationError && (
+            <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+              {params.operationError === "transition"
+                ? "Perubahan status tidak diperbolehkan."
+                : "Terjadi gangguan sistem."}
+            </p>
+          )}
+          {params.operationCreated && (
+            <p role="status" className="mt-6 text-sm font-medium text-forest">
+              Pekerjaan grooming berhasil dibuat.
+            </p>
+          )}
+          {params.operationUpdated && (
+            <p role="status" className="mt-6 text-sm font-medium text-forest">
+              Status grooming diperbarui.
+            </p>
+          )}
+          <OperationsPanel role="GROOMER" />
+        </section>
+      </PortalShell>
+    );
+  }
+
+  if (session.role !== "VETERINARIAN" && session.role !== "RECEPTIONIST") {
     redirect("/login?error=forbidden");
   }
 
-  const params = await searchParams;
   const [appointments, pets, vaccines, veterinarian] = await Promise.all([
     prisma.appointment.findMany({
       include: {
@@ -131,10 +185,7 @@ export default async function StaffPage({
                     </p>
                     <p className="mt-2 text-sm text-foreground/65">
                       {appointment.customerProfile.user.name} ·{" "}
-                      {new Intl.DateTimeFormat("id-ID", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }).format(appointment.scheduledAt)}
+                      {formatDateTime(appointment.scheduledAt)}
                     </p>
                     <p className="mt-1 text-sm text-foreground/65">
                       {appointment.services
@@ -369,7 +420,7 @@ export default async function StaffPage({
           </Card>
         )}
 
-        {(session.role === "GROOMER" || session.role === "VETERINARIAN") && (
+        {session.role === "VETERINARIAN" && (
           <OperationsPanel role={session.role} />
         )}
       </section>

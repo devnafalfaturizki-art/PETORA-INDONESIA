@@ -136,7 +136,14 @@ export async function setupAction(formData: FormData) {
         update: {},
       });
 
-      if (installation.status !== "PENDING") {
+      const lockedInstallation = await tx.$queryRaw<
+        Array<{ status: string }>
+      >`SELECT status FROM installations WHERE id = 1 FOR UPDATE`;
+
+      if (
+        installation.status !== "PENDING" ||
+        lockedInstallation[0]?.status !== "PENDING"
+      ) {
         throw new Error("SETUP_ALREADY_COMPLETED");
       }
 

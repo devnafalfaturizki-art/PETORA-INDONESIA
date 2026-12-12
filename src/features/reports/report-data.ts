@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../lib/db";
+import { getLocalDayRange } from "../../lib/date";
 
 export type ReportRange = {
   from: Date;
@@ -41,35 +42,33 @@ export function summarizeSales(
 }
 
 export async function getDashboardSummary() {
-  const [customerCount, petCount, appointmentCount, medicalRecordCount] =
-    await Promise.all([
-      prisma.customerProfile.count(),
-      prisma.pet.count({ where: { active: true } }),
-      prisma.appointment.count({
-        where: {
-          status: {
-            in: ["REQUESTED", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"],
-          },
+  const [
+    customerCount,
+    petCount,
+    appointmentCount,
+    medicalRecordCount,
+    businessProfile,
+  ] = await Promise.all([
+    prisma.customerProfile.count(),
+    prisma.pet.count({ where: { active: true } }),
+    prisma.appointment.count({
+      where: {
+        status: {
+          in: ["REQUESTED", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"],
         },
-      }),
-      prisma.medicalRecord.count(),
-    ]);
+      },
+    }),
+    prisma.medicalRecord.count(),
+    prisma.businessProfile.findFirst({
+      select: { timezone: true },
+    }),
+  ]);
 
-  const now = new Date();
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  );
-  const endOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + 1,
-  );
+  const today = getLocalDayRange(businessProfile?.timezone ?? "Asia/Jakarta");
 
   const [todayAppointments, sales, products, expenses] = await Promise.all([
     prisma.appointment.count({
-      where: { scheduledAt: { gte: startOfToday, lt: endOfToday } },
+      where: { scheduledAt: { gte: today.start, lt: today.end } },
     }),
     prisma.sale.findMany({
       where: { status: { in: ["COMPLETED", "REFUNDED"] } },

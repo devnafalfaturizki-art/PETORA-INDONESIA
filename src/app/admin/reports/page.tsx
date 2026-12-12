@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { getOperationalReport } from "@/features/reports/report-data";
 import { createExpenseAction } from "@/features/finance/actions";
 import { redirect } from "next/navigation";
+import { formatDateOnly, getLocalDateRange } from "@/lib/date";
 
 export const instant = false;
 
@@ -40,26 +41,29 @@ export default async function ReportsPage({
 
   const params = await searchParams;
   const defaults = getDefaultRange();
-  const from = params.from
-    ? new Date(`${params.from}T00:00:00`)
-    : defaults.from;
-  const to = params.to ? new Date(`${params.to}T23:59:59`) : defaults.to;
+  const businessProfile = await prisma.businessProfile.findFirst({
+    select: { timezone: true },
+  });
+  const timeZone = businessProfile?.timezone ?? "Asia/Jakarta";
+  const fromValue = params.from ?? formatDateOnly(defaults.from, timeZone);
+  const toValue = params.to ?? formatDateOnly(defaults.to, timeZone);
+  const range = getLocalDateRange(timeZone, fromValue, toValue);
 
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) {
+  if (!range) {
     redirect("/admin/reports?expenseError=invalid");
   }
 
   const [report, expenses] = await Promise.all([
-    getOperationalReport({ from, to }),
+    getOperationalReport({ from: range.start, to: range.end }),
     prisma.expense.findMany({
-      where: { occurredAt: { gte: from, lte: to } },
+      where: {
+        occurredAt: { gte: range.start, lte: range.end },
+      },
       orderBy: { occurredAt: "desc" },
       take: 50,
     }),
   ]);
 
-  const fromValue = from.toISOString().slice(0, 10);
-  const toValue = to.toISOString().slice(0, 10);
   const exportUrl = `/api/reports/sales.csv?from=${fromValue}&to=${toValue}`;
 
   return (

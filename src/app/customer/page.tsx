@@ -9,6 +9,7 @@ import { createAppointmentAction } from "@/features/appointments/actions";
 import { createCustomerOrderAction } from "@/features/sales/actions";
 import { markNotificationReadAction } from "@/features/notifications/actions";
 import { redirect } from "next/navigation";
+import { formatDate, formatDateTime } from "@/lib/date";
 
 export const instant = false;
 
@@ -20,6 +21,7 @@ const errors: Record<string, string> = {
   system: "Terjadi gangguan sistem. Coba lagi.",
   service: "Layanan tidak tersedia.",
   order: "Pesanan tidak dapat diproses.",
+  stock: "Stok produk tidak mencukupi.",
 };
 
 const appointmentStatusLabels = {
@@ -334,10 +336,7 @@ export default async function CustomerPage({
                         {appointmentStatusLabels[appointment.status]}
                       </p>
                       <p className="mt-2 text-sm text-foreground/65">
-                        {new Intl.DateTimeFormat("id-ID", {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }).format(appointment.scheduledAt)}
+                        {formatDateTime(appointment.scheduledAt)}
                       </p>
                       <p className="mt-1 text-sm text-foreground/65">
                         {appointment.services
@@ -359,10 +358,7 @@ export default async function CustomerPage({
                   {medicalRecords.map((record) => (
                     <Card key={record.id}>
                       <p className="font-semibold text-forest">
-                        {record.pet.name} ·{" "}
-                        {new Intl.DateTimeFormat("id-ID", {
-                          dateStyle: "medium",
-                        }).format(record.createdAt)}
+                        {record.pet.name} · {formatDate(record.createdAt)}
                       </p>
                       <p className="mt-3 text-sm text-foreground/75">
                         Keluhan: {record.chiefComplaint}
@@ -417,17 +413,11 @@ export default async function CustomerPage({
                         {record.pet.name} · {record.vaccine.name}
                       </p>
                       <p className="mt-2 text-sm text-foreground/65">
-                        Diberikan{" "}
-                        {new Intl.DateTimeFormat("id-ID", {
-                          dateStyle: "medium",
-                        }).format(record.administeredAt)}
+                        Diberikan {formatDate(record.administeredAt)}
                       </p>
                       {record.nextDueAt && (
                         <p className="mt-1 text-sm text-foreground/65">
-                          Jadwal berikutnya{" "}
-                          {new Intl.DateTimeFormat("id-ID", {
-                            dateStyle: "medium",
-                          }).format(record.nextDueAt)}
+                          Jadwal berikutnya {formatDate(record.nextDueAt)}
                         </p>
                       )}
                     </Card>

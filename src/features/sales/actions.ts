@@ -7,6 +7,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getCurrentSession } from "@/lib/auth/current-session";
 
+type SalesRole = "OWNER" | "ADMIN" | "PETSHOP_STAFF";
+
 const saleSchema = z.object({
   productId: z.string().cuid(),
   quantity: z.coerce.number().int().positive(),
@@ -22,14 +24,19 @@ const refundSchema = z.object({
 async function requireSalesRole() {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
-  if (
-    session.role !== "OWNER" &&
-    session.role !== "ADMIN" &&
-    session.role !== "PETSHOP_STAFF"
-  ) {
-    redirect("/login?error=forbidden");
+
+  switch (session.role) {
+    case "OWNER":
+    case "ADMIN":
+    case "PETSHOP_STAFF":
+      return { userId: session.userId, role: session.role };
+    default:
+      redirect("/login?error=forbidden");
   }
-  return session;
+}
+
+function getSalesRedirect(sessionRole: SalesRole) {
+  return sessionRole === "PETSHOP_STAFF" ? "/staff" : "/admin";
 }
 
 export async function createSaleAction(formData: FormData) {
@@ -41,7 +48,9 @@ export async function createSaleAction(formData: FormData) {
     tax: formData.get("tax") || 0,
     paymentMethod: formData.get("paymentMethod"),
   });
-  if (!parsed.success) redirect("/admin?saleError=invalid");
+  if (!parsed.success) {
+    redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -72,6 +81,7 @@ export async function createSaleAction(formData: FormData) {
       const subtotal = unitPrice.mul(parsed.data.quantity);
       const discount = new Prisma.Decimal(parsed.data.discount);
       const tax = new Prisma.Decimal(parsed.data.tax);
+      if (discount.gt(subtotal)) throw new Error("INVALID_AMOUNT");
       const total = subtotal.minus(discount).plus(tax);
       const reference = `SALE-${randomUUID()}`;
 
@@ -119,18 +129,26 @@ export async function createSaleAction(formData: FormData) {
       });
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
+      redirect(`${getSalesRedirect(session.role)}?saleError=stock`);
+    }
+    if (error instanceof Error && error.message === "INVALID_AMOUNT") {
+      redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+    }
     console.error("Sale creation failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });
-    redirect("/admin?saleError=system");
+    redirect(`${getSalesRedirect(session.role)}?saleError=system`);
   }
-  redirect("/admin?saleCreated=1");
+  redirect(`${getSalesRedirect(session.role)}?saleCreated=1`);
 }
 
 export async function refundSaleAction(formData: FormData) {
   const session = await requireSalesRole();
   const parsed = refundSchema.safeParse({ saleId: formData.get("saleId") });
-  if (!parsed.success) redirect("/admin?saleError=invalid");
+  if (!parsed.success) {
+    redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -142,10 +160,11 @@ export async function refundSaleAction(formData: FormData) {
         throw new Error("SALE_NOT_REFUNDABLE");
       }
 
-      await tx.sale.update({
-        where: { id: sale.id },
+      const refunded = await tx.sale.updateMany({
+        where: { id: sale.id, status: "COMPLETED" },
         data: { status: "REFUNDED" },
       });
+      if (refunded.count !== 1) throw new Error("SALE_NOT_REFUNDABLE");
       for (const item of sale.items) {
         await tx.product.update({
           where: { id: item.productId },
@@ -170,12 +189,15 @@ export async function refundSaleAction(formData: FormData) {
       });
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "SALE_NOT_REFUNDABLE") {
+      redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+    }
     console.error("Sale refund failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });
-    redirect("/admin?saleError=system");
+    redirect(`${getSalesRedirect(session.role)}?saleError=system`);
   }
-  redirect("/admin?saleRefunded=1");
+  redirect(`${getSalesRedirect(session.role)}?saleRefunded=1`);
 }
 
 export async function createCustomerOrderAction(formData: FormData) {
@@ -269,6 +291,9 @@ export async function createCustomerOrderAction(formData: FormData) {
       });
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
+      redirect("/customer?orderError=stock");
+    }
     console.error("Customer order failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });
