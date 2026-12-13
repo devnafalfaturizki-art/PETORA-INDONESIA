@@ -6,9 +6,21 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { createSessionToken, type SessionRole } from "@/lib/auth/session";
+import {
+  createSessionToken,
+  persistSessionToken,
+  revokeSessionByToken,
+  revokeSessionsForUser,
+  type SessionRole,
+} from "@/lib/auth/session";
 import { getHomeForRole, ROLE_PERMISSION_MAP } from "@/lib/permissions";
-import { createRateLimiter } from "@/lib/rate-limiter";
+import {
+  cleanupRateLimitEntries,
+  createRateLimiter,
+  parseClientIp,
+} from "@/lib/rate-limiter";
+import { requirePermission } from "@/lib/auth/require-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const loginSchema = z.object({
   email: z.string().email().max(254),
@@ -46,10 +58,6 @@ const loginAttempts = createRateLimiter({
   windowMs: 15 * 60 * 1000,
 });
 
-function getClientIp(value: string | null) {
-  return value?.split(",")[0]?.trim() || "unknown";
-}
-
 export async function loginAction(formData: FormData) {
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
@@ -60,11 +68,17 @@ export async function loginAction(formData: FormData) {
     redirect("/login?error=invalid");
   }
 
+  try {
+    await cleanupRateLimitEntries();
+  } catch {
+    // best-effort cleanup; rate limiting still works without it
+  }
   const requestHeaders = await headers();
-  const ip = getClientIp(requestHeaders.get("x-forwarded-for"));
+  const ip = parseClientIp(requestHeaders.get("x-forwarded-for")) ?? "unknown";
   const key = `${ip}:${parsed.data.email.toLowerCase()}`;
 
-  if (loginAttempts.isLimited(key)) {
+  const limitResult = await loginAttempts.check(key);
+  if (limitResult.limited) {
     redirect("/login?error=rate-limited");
   }
 
@@ -148,6 +162,14 @@ export async function loginAction(formData: FormData) {
       path: "/",
     });
 
+    try {
+      await persistSessionToken(user.id, token);
+    } catch (error) {
+      console.error("Session persistence failed", {
+        error: error instanceof Error ? error.name : "UnknownError",
+      });
+    }
+
     await prisma.auditLog.create({
       data: { actorId: user.id, action: "AUTH_LOGIN" },
     });
@@ -163,8 +185,67 @@ export async function loginAction(formData: FormData) {
 
 export async function logoutAction() {
   const cookieStore = await cookies();
+  const token = cookieStore.get("petora_session")?.value;
+  if (token) {
+    try {
+      await revokeSessionByToken(token);
+    } catch (error) {
+      console.error("Session revocation failed", {
+        error: error instanceof Error ? error.name : "UnknownError",
+      });
+    }
+  }
   cookieStore.delete("petora_session");
   redirect("/login");
+}
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(12).max(128),
+});
+
+export async function changePasswordAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: formData.get("currentPassword"),
+    newPassword: formData.get("newPassword"),
+  });
+  if (!parsed.success) redirect("/login?error=invalid");
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { passwordHash: true },
+    });
+    if (!user || !(await verifyPassword(parsed.data.currentPassword, user.passwordHash))) {
+      redirect("/login?error=invalid");
+    }
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: session.userId },
+        data: {
+          passwordHash: await hashPassword(parsed.data.newPassword),
+          passwordChangedAt: new Date(),
+        },
+      });
+      await tx.session.updateMany({
+        where: { userId: session.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "PASSWORD_CHANGED",
+        },
+      });
+    });
+  } catch (error) {
+    console.error("Password change failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/login?error=system");
+  }
+  redirect("/admin");
 }
 
 export async function setupAction(formData: FormData) {
@@ -284,6 +365,13 @@ export async function setupAction(formData: FormData) {
       maxAge: 60 * 60 * 8,
       path: "/",
     });
+    try {
+      await persistSessionToken(result.id, token);
+    } catch (error) {
+      console.error("Session persistence failed", {
+        error: error instanceof Error ? error.name : "UnknownError",
+      });
+    }
   } catch (error) {
     console.error("Setup failed", {
       error: error instanceof Error ? error.name : "UnknownError",

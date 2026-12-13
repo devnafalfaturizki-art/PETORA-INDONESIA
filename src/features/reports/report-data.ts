@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type SaleStatus } from "@prisma/client";
 import { prisma } from "../../lib/db";
 import { getLocalDayRange } from "../../lib/date";
 
@@ -16,7 +16,7 @@ export type SalesSummary = {
 
 export function summarizeSales(
   sales: Array<{
-    status: "COMPLETED" | "CANCELLED" | "REFUNDED";
+    status: SaleStatus;
     total: Prisma.Decimal;
   }>,
 ): SalesSummary {

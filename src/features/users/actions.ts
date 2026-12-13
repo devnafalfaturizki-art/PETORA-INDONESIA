@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
+import { revokeSessionsForUser } from "@/lib/auth/session";
+import { isSystemRole, canAssignRole } from "@/lib/role-guards";
 import { hashPassword } from "@/lib/auth/password";
 import { requirePermission } from "@/lib/auth/require-permission";
 import {
@@ -73,6 +76,34 @@ function parsePermissionCodes(values: FormDataEntryValue[]) {
     const parsed = permissionCodeSchema.safeParse(value);
     return parsed.success ? [parsed.data] : [];
   });
+}
+
+async function assertAssignableRoles(
+  tx: Prisma.TransactionClient,
+  roleIds: string[],
+  actorRole: string | null,
+) {
+  for (const roleId of roleIds) {
+    const role = await tx.role.findUnique({
+      where: { id: roleId },
+      select: { name: true },
+    });
+    if (!role) throw new Error("ROLE_NOT_FOUND");
+    if (!canAssignRole(actorRole, role.name)) throw new Error("FORBIDDEN_ROLE");
+  }
+}
+
+async function assertNotLastActiveOwner(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
+  const ownerCount = await tx.user.count({
+    where: {
+      active: true,
+      roles: { some: { role: { name: "OWNER" } } },
+    },
+  });
+  if (ownerCount <= 1) throw new Error("LAST_ACTIVE_OWNER");
 }
 
 export async function createVeterinarianAction(formData: FormData) {
@@ -182,6 +213,7 @@ export async function createUserAction(formData: FormData) {
   try {
     const passwordHash = await hashPassword(parsed.data.password);
     await prisma.$transaction(async (tx) => {
+      await assertAssignableRoles(tx, parsed.data.roleIds, session.role);
       const user = await tx.user.create({
         data: {
           name: parsed.data.name,
@@ -201,6 +233,9 @@ export async function createUserAction(formData: FormData) {
       });
     });
   } catch (error) {
+    if (error instanceof Error && (error.message === "FORBIDDEN_ROLE" || error.message === "ROLE_NOT_FOUND")) {
+      redirect("/admin/users?error=forbidden");
+    }
     console.error("User creation failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });
@@ -219,9 +254,16 @@ export async function updateUserAction(formData: FormData) {
     roleIds: formData.getAll("roleIds"),
   });
   if (!parsed.success) redirect("/admin/users?error=invalid");
+  if (
+    parsed.data.userId === session.userId &&
+    (!parsed.data.active || parsed.data.roleIds.length === 0)
+  ) {
+    redirect("/admin/users?error=forbidden");
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
+      await assertAssignableRoles(tx, parsed.data.roleIds, session.role);
       await tx.user.update({
         where: { id: parsed.data.userId },
         data: {
@@ -239,6 +281,13 @@ export async function updateUserAction(formData: FormData) {
           roleId,
         })),
       });
+      const target = await tx.user.findUnique({
+        where: { id: parsed.data.userId },
+        select: { id: true, roles: { where: { role: { name: "OWNER" } } } },
+      });
+      if (target && target.roles.length > 0) {
+        await assertNotLastActiveOwner(tx, parsed.data.userId);
+      }
       await tx.auditLog.create({
         data: {
           actorId: session.userId,
@@ -251,7 +300,14 @@ export async function updateUserAction(formData: FormData) {
         },
       });
     });
+    await revokeSessionsForUser(parsed.data.userId);
   } catch (error) {
+    if (error instanceof Error && error.message === "LAST_ACTIVE_OWNER") {
+      redirect("/admin/users?error=forbidden");
+    }
+    if (error instanceof Error && (error.message === "FORBIDDEN_ROLE" || error.message === "ROLE_NOT_FOUND")) {
+      redirect("/admin/users?error=forbidden");
+    }
     console.error("User update failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });
@@ -266,9 +322,19 @@ export async function deactivateUserAction(formData: FormData) {
   if (typeof userId !== "string" || !userId) {
     redirect("/admin/users?error=invalid");
   }
+  if (userId === session.userId) {
+    redirect("/admin/users?error=forbidden");
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
+      const target = await tx.user.findUnique({
+        where: { id: userId },
+        select: { roles: { where: { role: { name: "OWNER" } } } },
+      });
+      if (target && target.roles.length > 0) {
+        await assertNotLastActiveOwner(tx, userId);
+      }
       await tx.user.update({
         where: { id: userId },
         data: { active: false },
@@ -281,7 +347,11 @@ export async function deactivateUserAction(formData: FormData) {
         },
       });
     });
+    await revokeSessionsForUser(userId);
   } catch (error) {
+    if (error instanceof Error && error.message === "LAST_ACTIVE_OWNER") {
+      redirect("/admin/users?error=forbidden");
+    }
     console.error("User deactivation failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });
@@ -300,6 +370,9 @@ export async function createRoleAction(formData: FormData) {
     permissionCodes,
   });
   if (!parsed.success) redirect("/admin/users?error=invalid");
+  if (isSystemRole(parsed.data.name)) {
+    redirect("/admin/users?error=forbidden");
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -342,6 +415,13 @@ export async function updateRoleAction(formData: FormData) {
 
   try {
     await prisma.$transaction(async (tx) => {
+      const existing = await tx.role.findUnique({
+        where: { id: parsed.data.roleId },
+        select: { name: true },
+      });
+      if (!existing || isSystemRole(existing.name)) {
+        throw new Error("SYSTEM_ROLE_PROTECTED");
+      }
       await tx.role.update({
         where: { id: parsed.data.roleId },
         data: { name: parsed.data.name },
@@ -374,6 +454,9 @@ export async function updateRoleAction(formData: FormData) {
       });
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "SYSTEM_ROLE_PROTECTED") {
+      redirect("/admin/users?error=forbidden");
+    }
     console.error("Role update failed", {
       error: error instanceof Error ? error.name : "UnknownError",
     });

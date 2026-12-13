@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
-import { verifySessionToken } from "@/lib/auth/session";
+import { verifySessionToken, sessionTokenHash } from "@/lib/auth/session";
 
 export type CurrentSession = {
   userId: string;
@@ -25,6 +25,18 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
 
   try {
     const session = await verifySessionToken(token);
+    const sessionRecord = await prisma.session.findUnique({
+      where: { tokenHash: sessionTokenHash(token) },
+      select: { userId: true, revokedAt: true, expiresAt: true },
+    });
+    if (
+      !sessionRecord ||
+      sessionRecord.revokedAt ||
+      sessionRecord.expiresAt.getTime() <= Date.now() ||
+      sessionRecord.userId !== session.sub
+    ) {
+      return null;
+    }
     const user = await prisma.user.findUnique({
       where: { id: session.sub },
       include: {

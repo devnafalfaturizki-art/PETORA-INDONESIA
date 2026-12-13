@@ -427,6 +427,7 @@ model StockAdjustment {
 }
 
 enum SaleStatus {
+  PENDING
   COMPLETED
   CANCELLED
   REFUNDED
