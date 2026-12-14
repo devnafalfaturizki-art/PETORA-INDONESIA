@@ -5,7 +5,7 @@
 - `npx tsc --noEmit` (typecheck): **lulus, 0 error**
 - `npx eslint .`: **lulus, 0 error (0 warning)** setelah pembersihan
 - `npx prisma validate`: **lulus**
-- `npx vitest run`: **14 file, 41 test, semua lulus**
+- `npx vitest run`: **16 file, 46 test, semua lulus**
 - `npx next build`: **sukses** (13 route; halaman dengan query DB
   menjadi dynamic)
 - `npm ci`: **berjalan** (dengan peringatan install-script untuk
@@ -20,6 +20,8 @@
 - `src/features/sales/transaction.test.ts`: parse multi-item POS,
   validasi jumlah dan metode pembayaran.
 - `src/lib/rate-limiter.test.ts`: validasi XFF, block melebihi limit.
+- `src/lib/uploads.test.ts`: validasi MIME, ukuran, file wajib.
+- `src/lib/modules.test.ts`: registry modul dan default enabled.
 
 ## Yang tidak dapat diverifikasi di environment ini
 

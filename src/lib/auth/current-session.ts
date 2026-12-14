@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { verifySessionToken, sessionTokenHash } from "@/lib/auth/session";
 import { releaseExpiredReservations } from "@/features/sales/transaction";
+import { runReminderSweep } from "@/features/notifications/reminders";
 
 export type CurrentSession = {
   userId: string;
@@ -60,6 +61,11 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
       await releaseExpiredReservations(prisma);
     } catch {
       // best-effort reservation release; requests still proceed
+    }
+    try {
+      await runReminderSweep();
+    } catch {
+      // best-effort reminder sweep; requests still proceed
     }
     const roles = user.roles
       .map((userRole) => userRole.role)

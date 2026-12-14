@@ -30,11 +30,19 @@ database/E2E/Docker tidak dapat dijalankan di environment ini.
 
 - Tidak ada database integration test yang berjalan (PostgreSQL tidak
   tersedia di environment pengujian ini).
-- Scheduler reminder belum diimplementasikan.
-- Upload file (storage abstraction, validasi MIME, akses privat)
-  belum ada.
-- Module registry/gating belum ada (modul masih disimpan sebagai
-  system setting `enabled_modules` tanpa pemeriksaan akses route).
+- Scheduler reminder: sweep idempotent untuk vaccination (nextDueAt
+  jatuh tempo) dan appointment (REQUESTED/CONFIRMED dalam 24 jam);
+  follow-up reminder belum ada.
+- Upload file: validasi MIME/ukuran (5 MB), penyimpanan di
+  `STORAGE_DIR`, metadata `PetAttachment`, akses via
+  `/api/attachments/[id]` dengan pemeriksaan kepemilikan.
+- Module registry (`src/lib/modules.ts`) dengan `isModuleEnabled` dan
+  `requireModule` diberikan; gating route/server action penuh masih perlu.
+- BusinessProfile kini menyimpan email, operating hours, dan invoice
+  settings (migrasi `20261212120000_business_profile_fields`) dengan
+  aksi `updateBusinessProfileAction`.
+- Column `Notification.metadata` ditambahkan (migrasi
+  `20261212110000_notification_metadata`) untuk dedupe reminder.
 - Backup/restore file dan restore drill memerlukan Docker.
 - E2E tidak tersedia.
 

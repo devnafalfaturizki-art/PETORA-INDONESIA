@@ -40,7 +40,7 @@ Perubahan utama hasil audit langsung ke source code.
 - `src/components/staff/pos-panel.tsx`: form POS multi-item (2 baris).
 - `scripts/backup.sh`: backup PostgreSQL + file upload + manifest +
   checksums + verifikasi.
-- `vitest.config.ts` (baru): alias `@` untuk unit tests.
+- `vitest.config.mjs` (baru): alias `@` untuk unit tests, include hanya `src/**/*.test.ts`.
 
 ## Bug yang diperbaiki
 

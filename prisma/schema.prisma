@@ -664,7 +664,9 @@ model Notification {
   title             String
   message           String
   readAt            DateTime?
+  metadata          Json?
   createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
   customerProfile   CustomerProfile  @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
   createdBy         User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
@@ -727,16 +729,17 @@ model RolePermission {
 }
 
 model BusinessProfile {
-  id        String   @id @default(cuid())
-  name      String
-  phone     String?
-  address   String?
-  timezone  String   @default("Asia/Jakarta")
-  currency  String   @default("IDR")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("business_profiles")
+  id            String   @id @default(cuid())
+  name          String
+  phone         String?
+  address       String?
+  email         String?
+  operatingHours String?
+  timezone      String   @default("Asia/Jakarta")
+  currency      String   @default("IDR")
+  invoiceSettings Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model SystemSetting {
