@@ -17,11 +17,17 @@ export default async function SetupPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const params = await searchParams;
-  const installation = await prisma.installation.findUnique({
-    where: { id: 1 },
-    select: { status: true },
-  });
-  if (installation?.status === "COMPLETED") redirect("/login");
+  let installationStatus: string | null = null;
+  try {
+    const installation = await prisma.installation.findUnique({
+      where: { id: 1 },
+      select: { status: true },
+    });
+    installationStatus = installation?.status ?? null;
+  } catch {
+    // Database unavailable; handled by the database check below.
+  }
+  if (installationStatus === "COMPLETED") redirect("/login");
 
   let databaseAvailable = true;
   try {

@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button";
 import { getCurrentSession } from "@/lib/auth/current-session";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { updateAppointmentStatusAction } from "@/features/appointments/actions";
+import {
+  assignAppointmentDoctorAction,
+  updateAppointmentStatusAction,
+} from "@/features/appointments/actions";
+import { findUnassignedAppointments } from "@/features/appointments/assignment";
 import { createMedicalRecordAction } from "@/features/clinical/actions";
 import { createVaccinationRecordAction } from "@/features/vaccinations/actions";
 import { OperationsPanel } from "@/components/staff/operations-panel";
@@ -116,6 +120,19 @@ export default async function StaffPage({
         })
       : null;
 
+  const canManageAppointments = session.permissions.includes(
+    "appointments.manage",
+  );
+  const unassignedAppointments = canManageAppointments
+    ? await findUnassignedAppointments(prisma)
+    : [];
+  const veterinarians = canManageAppointments
+    ? await prisma.veterinarianProfile.findMany({
+        where: { active: true },
+        select: { id: true, userId: true },
+      })
+    : [];
+
   const [appointments, pets, vaccines] = await Promise.all([
     prisma.appointment.findMany({
       where:
@@ -174,6 +191,46 @@ export default async function StaffPage({
           <p role="status" className="mt-6 text-sm font-medium text-forest">
             Vaksinasi berhasil dicatat.
           </p>
+        )}
+
+        {canManageAppointments && unassignedAppointments.length > 0 && (
+          <section className="mt-8">
+            <h3 className="text-xl font-semibold text-forest">
+              Antrean tanpa dokter
+            </h3>
+            <div className="mt-4 grid gap-4">
+              {unassignedAppointments.map((appointment) => (
+                <Card key={appointment.id}>
+                  <p className="font-semibold text-forest">
+                    {appointment.pet.name} · {formatDateTime(appointment.scheduledAt)}
+                  </p>
+                  <p className="mt-1 text-sm text-foreground/65">
+                    {appointment.services
+                      .map(({ service }) => service.name)
+                      .join(", ")}
+                  </p>
+                  <form action={assignAppointmentDoctorAction} className="mt-4 flex flex-wrap items-end gap-3">
+                    <input type="hidden" name="appointmentId" value={appointment.id} />
+                    <label className="text-sm font-medium text-forest">
+                      Dokter
+                      <select
+                        name="veterinarianProfileId"
+                        required
+                        className="mt-1 min-h-11 rounded-xl border bg-white px-4"
+                      >
+                        {veterinarians.map((vet) => (
+                          <option key={vet.id} value={vet.id}>
+                            {vet.userId}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Button type="submit">Tugaskan dokter</Button>
+                  </form>
+                </Card>
+              ))}
+            </div>
+          </section>
         )}
 
         {appointments.length === 0 ? (

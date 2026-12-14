@@ -116,6 +116,18 @@ export default async function CustomerPage({
       })
     : [];
 
+  const orders = profile
+    ? await prisma.sale.findMany({
+        where: { customerProfileId: profile.id },
+        include: {
+          items: { include: { product: { select: { name: true } } } },
+          payments: true,
+        },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      })
+    : [];
+
   return (
     <PortalShell role="CUSTOMER" permissions={session.permissions}>
       <section>
@@ -207,6 +219,47 @@ export default async function CustomerPage({
                       )}
                     </Card>
                   ))}
+                </div>
+              </section>
+            )}
+
+            {orders.length > 0 && (
+              <section>
+                <h3 className="text-xl font-semibold text-forest">
+                  Riwayat pesanan
+                </h3>
+                <div className="mt-4 grid gap-4">
+                  {orders.map((order) => {
+                    const payment = order.payments.find(
+                      (item) => item.status === "VERIFIED",
+                    );
+                    return (
+                      <Card key={order.id}>
+                        <p className="font-semibold text-forest">
+                          {order.reference} · {order.status}
+                        </p>
+                        <p className="mt-2 text-sm text-foreground/65">
+                          {order.items
+                            .map((item) => `${item.product.name} x${item.quantity}`)
+                            .join(", ")}
+                        </p>
+                        <p className="mt-1 text-sm text-foreground/65">
+                          Status pesanan:{" "}
+                          {order.orderStatus}
+                          {" · "}Status pelayanan:{" "}
+                          {order.fulfillmentStatus}
+                        </p>
+                        <p className="mt-1 text-sm text-foreground/65">
+                          Pembayaran:{" "}
+                          {payment
+                            ? "Diverifikasi"
+                            : order.payments.length > 0
+                              ? order.payments[0].status
+                              : "Belum ada pembayaran"}
+                        </p>
+                      </Card>
+                    );
+                  })}
                 </div>
               </section>
             )}

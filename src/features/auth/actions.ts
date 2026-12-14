@@ -10,7 +10,6 @@ import {
   createSessionToken,
   persistSessionToken,
   revokeSessionByToken,
-  revokeSessionsForUser,
   type SessionRole,
 } from "@/lib/auth/session";
 import { getHomeForRole, ROLE_PERMISSION_MAP } from "@/lib/permissions";

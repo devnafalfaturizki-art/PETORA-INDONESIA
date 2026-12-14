@@ -71,7 +71,10 @@ export async function getDashboardSummary() {
       where: { scheduledAt: { gte: today.start, lt: today.end } },
     }),
     prisma.sale.findMany({
-      where: { status: { in: ["COMPLETED", "REFUNDED"] } },
+      where: {
+        status: { in: ["COMPLETED", "REFUNDED"] },
+        payments: { some: { status: "VERIFIED" } },
+      },
       select: { status: true, total: true },
     }),
     prisma.product.findMany({
@@ -116,6 +119,7 @@ export async function getOperationalReport({ from, to }: ReportRange) {
       where: {
         createdAt: { gte: from, lte: to },
         status: { in: ["COMPLETED", "REFUNDED"] },
+        payments: { some: { status: "VERIFIED" } },
       },
       select: { status: true, total: true },
     }),
@@ -154,6 +158,7 @@ export async function getSalesExportRows({ from, to }: ReportRange) {
     where: {
       createdAt: { gte: from, lte: to },
       status: { in: ["COMPLETED", "REFUNDED"] },
+      payments: { some: { status: "VERIFIED" } },
     },
     include: {
       items: { include: { product: { select: { name: true } } } },

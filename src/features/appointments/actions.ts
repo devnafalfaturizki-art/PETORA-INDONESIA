@@ -6,6 +6,11 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { canTransitionAppointment } from "@/features/appointments/state";
+import {
+  appointmentDurationMinutes,
+  canStaffManageAppointment,
+  findDoctorConflictWithTx,
+} from "@/features/appointments/assignment";
 
 const appointmentSchema = z.object({
   petId: z.string().cuid(),
@@ -137,7 +142,7 @@ export async function updateAppointmentStatusAction(formData: FormData) {
   try {
     appointment = await prisma.appointment.findUnique({
       where: { id: parsed.data.appointmentId },
-      select: { status: true },
+      select: { status: true, veterinarianProfileId: true },
     });
   } catch (error) {
     console.error("Appointment lookup failed", {
@@ -147,6 +152,9 @@ export async function updateAppointmentStatusAction(formData: FormData) {
   }
 
   if (!appointment) redirect("/staff?appointmentError=not-found");
+  if (!canStaffManageAppointment(session, appointment)) {
+    redirect("/staff?appointmentError=forbidden");
+  }
   if (!canTransitionAppointment(appointment.status, parsed.data.status)) {
     redirect("/staff?appointmentError=transition");
   }
@@ -186,4 +194,187 @@ export async function updateAppointmentStatusAction(formData: FormData) {
   }
 
   redirect("/staff?appointmentUpdated=1");
+}
+
+const assignSchema = z.object({
+  appointmentId: z.string().cuid(),
+  veterinarianProfileId: z.string().cuid(),
+});
+
+const unassignSchema = z.object({
+  appointmentId: z.string().cuid(),
+});
+
+const rescheduleSchema = z.object({
+  appointmentId: z.string().cuid(),
+  scheduledAt: z.coerce.date(),
+});
+
+export async function assignAppointmentDoctorAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.APPOINTMENTS_MANAGE);
+  const parsed = assignSchema.safeParse({
+    appointmentId: formData.get("appointmentId"),
+    veterinarianProfileId: formData.get("veterinarianProfileId"),
+  });
+  if (!parsed.success) redirect("/staff?appointmentError=invalid");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const appointment = await tx.appointment.findUnique({
+        where: { id: parsed.data.appointmentId },
+        include: { services: { include: { service: true } } },
+      });
+      if (!appointment) throw new Error("APPOINTMENT_NOT_FOUND");
+      if (appointment.status !== "REQUESTED" && appointment.status !== "CONFIRMED") {
+        throw new Error("APPOINTMENT_NOT_ASSIGNABLE");
+      }
+      const vet = await tx.veterinarianProfile.findUnique({
+        where: { id: parsed.data.veterinarianProfileId },
+        select: { id: true, active: true },
+      });
+      if (!vet || !vet.active) throw new Error("VETERINARIAN_NOT_FOUND");
+      const start = appointment.scheduledAt;
+      const end = new Date(start.getTime() + appointmentDurationMinutes(appointment) * 60_000);
+      const conflict = await findDoctorConflictWithTx(
+        tx,
+        vet.id,
+        start,
+        end,
+        appointment.id,
+      );
+      if (conflict) throw new Error("DOCTOR_CONFLICT");
+      await tx.appointment.update({
+        where: { id: appointment.id },
+        data: { veterinarianProfileId: vet.id },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "APPOINTMENT_DOCTOR_ASSIGNED",
+          metadata: {
+            appointmentId: appointment.id,
+            veterinarianProfileId: vet.id,
+          },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "DOCTOR_CONFLICT") {
+        redirect("/staff?appointmentError=conflict");
+      }
+      if (
+        error.message === "APPOINTMENT_NOT_ASSIGNABLE" ||
+        error.message === "APPOINTMENT_NOT_FOUND" ||
+        error.message === "VETERINARIAN_NOT_FOUND"
+      ) {
+        redirect("/staff?appointmentError=invalid");
+      }
+    }
+    console.error("Appointment doctor assignment failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/staff?appointmentError=system");
+  }
+  redirect("/staff?appointmentAssigned=1");
+}
+
+export async function unassignAppointmentDoctorAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.APPOINTMENTS_MANAGE);
+  const parsed = unassignSchema.safeParse({
+    appointmentId: formData.get("appointmentId"),
+  });
+  if (!parsed.success) redirect("/staff?appointmentError=invalid");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const appointment = await tx.appointment.findUnique({
+        where: { id: parsed.data.appointmentId },
+        select: { id: true, status: true, veterinarianProfileId: true },
+      });
+      if (!appointment || !appointment.veterinarianProfileId) {
+        throw new Error("APPOINTMENT_NOT_ASSIGNABLE");
+      }
+      if (appointment.status !== "REQUESTED" && appointment.status !== "CONFIRMED") {
+        throw new Error("APPOINTMENT_NOT_ASSIGNABLE");
+      }
+      await tx.appointment.update({
+        where: { id: appointment.id },
+        data: { veterinarianProfileId: null },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "APPOINTMENT_DOCTOR_UNASSIGNED",
+          metadata: { appointmentId: appointment.id },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "APPOINTMENT_NOT_ASSIGNABLE") {
+      redirect("/staff?appointmentError=invalid");
+    }
+    console.error("Appointment unassign failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/staff?appointmentError=system");
+  }
+  redirect("/staff?appointmentUnassigned=1");
+}
+
+export async function rescheduleAppointmentAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.APPOINTMENTS_MANAGE);
+  const parsed = rescheduleSchema.safeParse({
+    appointmentId: formData.get("appointmentId"),
+    scheduledAt: formData.get("scheduledAt"),
+  });
+  if (!parsed.success) redirect("/staff?appointmentError=invalid");
+  if (parsed.data.scheduledAt.getTime() <= Date.now()) {
+    redirect("/staff?appointmentError=invalid");
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const appointment = await tx.appointment.findUnique({
+        where: { id: parsed.data.appointmentId },
+        include: { services: { include: { service: true } } },
+      });
+      if (!appointment) throw new Error("APPOINTMENT_NOT_FOUND");
+      const start = parsed.data.scheduledAt;
+      const end = new Date(start.getTime() + appointmentDurationMinutes(appointment) * 60_000);
+      if (appointment.veterinarianProfileId) {
+        const conflict = await findDoctorConflictWithTx(
+          tx,
+          appointment.veterinarianProfileId,
+          start,
+          end,
+          appointment.id,
+        );
+        if (conflict) throw new Error("DOCTOR_CONFLICT");
+      }
+      await tx.appointment.update({
+        where: { id: appointment.id },
+        data: { scheduledAt: start },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "APPOINTMENT_RESCHEDULED",
+          metadata: { appointmentId: appointment.id },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "DOCTOR_CONFLICT") {
+      redirect("/staff?appointmentError=conflict");
+    }
+    if (error instanceof Error && error.message === "APPOINTMENT_NOT_FOUND") {
+      redirect("/staff?appointmentError=not-found");
+    }
+    console.error("Appointment reschedule failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/staff?appointmentError=system");
+  }
+  redirect("/staff?appointmentRescheduled=1");
 }

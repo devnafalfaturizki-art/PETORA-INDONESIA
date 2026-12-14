@@ -14,7 +14,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { cleanupRateLimitEntries, consumeRateLimit, createRateLimiter, parseClientIp } from "./rate-limiter";
+import { consumeRateLimit, createRateLimiter, parseClientIp } from "./rate-limiter";
 
 describe("parseClientIp", () => {
   it("extracts the first valid forwarded IP", () => {

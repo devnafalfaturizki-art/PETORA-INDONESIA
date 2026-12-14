@@ -16,7 +16,7 @@ export type RoleActor = "OWNER" | "ADMIN" | "VETERINARIAN" | "RECEPTIONIST" | "P
 /**
  * Only the OWNER role may manage system roles (OWNER, ADMIN, ...).
  */
-export function canManageRole(actorRole: RoleActor, targetRoleName: string): boolean {
+export function canManageRole(actorRole: RoleActor): boolean {
   if (actorRole === "OWNER") return true;
   if (actorRole === "ADMIN") return false;
   return false;
@@ -29,7 +29,7 @@ export function canManageRole(actorRole: RoleActor, targetRoleName: string): boo
  */
 export function canAssignRole(actorRole: RoleActor, targetRoleName: string): boolean {
   if (isSystemRole(targetRoleName)) {
-    return canManageRole(actorRole, targetRoleName);
+    return canManageRole(actorRole);
   }
   return true;
 }

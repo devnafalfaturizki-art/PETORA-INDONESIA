@@ -1,30 +1,32 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
+import {
+  cancelSaleTransaction,
+  confirmPaymentTransaction,
+  createSaleTransaction,
+  refundSaleTransaction,
+  releaseExpiredReservations,
+  type SessionActor,
+} from "@/features/sales/transaction";
+import { parseSaleForm, SaleFormError } from "@/features/sales/transaction";
 
 type SalesRole = "OWNER" | "ADMIN" | "PETSHOP_STAFF";
-
-const saleSchema = z.object({
-  productId: z.string().cuid(),
-  quantity: z.coerce.number().int().positive(),
-  discount: z.coerce.number().nonnegative(),
-  tax: z.coerce.number().nonnegative(),
-  paymentMethod: z.enum(["CASH", "CARD", "TRANSFER", "QRIS", "OTHER"]),
-});
 
 const refundSchema = z.object({
   saleId: z.string().cuid(),
 });
 
+function getSalesRedirect(sessionRole: SalesRole) {
+  return sessionRole === "PETSHOP_STAFF" ? "/staff" : "/admin";
+}
+
 async function requireSalesRole() {
   const session = await requirePermission(PERMISSIONS.SALES_MANAGE);
-
   switch (session.role) {
     case "OWNER":
     case "ADMIN":
@@ -35,105 +37,38 @@ async function requireSalesRole() {
   }
 }
 
-function getSalesRedirect(sessionRole: SalesRole) {
-  return sessionRole === "PETSHOP_STAFF" ? "/staff" : "/admin";
-}
-
 export async function createSaleAction(formData: FormData) {
   const session = await requireSalesRole();
-  const parsed = saleSchema.safeParse({
-    productId: formData.get("productId"),
-    quantity: formData.get("quantity"),
-    discount: formData.get("discount") || 0,
-    tax: formData.get("tax") || 0,
-    paymentMethod: formData.get("paymentMethod"),
-  });
-  if (!parsed.success) {
-    redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+  let parsed;
+  try {
+    parsed = parseSaleForm(formData);
+  } catch (error) {
+    if (error instanceof SaleFormError) {
+      redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+    }
+    throw error;
   }
-
+  if (parsed.idempotencyKey) {
+    const existing = await prisma.payment.findUnique({
+      where: { idempotencyKey: parsed.idempotencyKey },
+    });
+    if (existing) {
+      redirect(`${getSalesRedirect(session.role)}?saleCreated=1`);
+    }
+  }
   try {
     await prisma.$transaction(async (tx) => {
-      const product = await tx.product.findUnique({
-        where: { id: parsed.data.productId },
-        select: {
-          id: true,
-          salePrice: true,
-          active: true,
-          stockQuantity: true,
-        },
-      });
-      if (!product?.active || product.stockQuantity < parsed.data.quantity) {
-        throw new Error("INSUFFICIENT_STOCK");
-      }
-
-      const decrement = await tx.product.updateMany({
-        where: {
-          id: product.id,
-          active: true,
-          stockQuantity: { gte: parsed.data.quantity },
-        },
-        data: { stockQuantity: { decrement: parsed.data.quantity } },
-      });
-      if (decrement.count !== 1) throw new Error("INSUFFICIENT_STOCK");
-
-      const unitPrice = product.salePrice;
-      const subtotal = unitPrice.mul(parsed.data.quantity);
-      const discount = new Prisma.Decimal(parsed.data.discount);
-      const tax = new Prisma.Decimal(parsed.data.tax);
-      if (discount.gt(subtotal)) throw new Error("INVALID_AMOUNT");
-      const total = subtotal.minus(discount).plus(tax);
-      const reference = `SALE-${randomUUID()}`;
-
-      const sale = await tx.sale.create({
-        data: {
-          reference,
-          createdById: session.userId,
-          subtotal,
-          discount,
-          tax,
-          total,
-        },
-      });
-      await tx.saleItem.create({
-        data: {
-          saleId: sale.id,
-          productId: product.id,
-          quantity: parsed.data.quantity,
-          unitPrice,
-          subtotal,
-        },
-      });
-      await tx.inventoryMovement.create({
-        data: {
-          productId: product.id,
-          createdById: session.userId,
-          type: "SALE",
-          quantityChange: -parsed.data.quantity,
-          reference: sale.reference,
-        },
-      });
-      await tx.payment.create({
-        data: {
-          saleId: sale.id,
-          method: parsed.data.paymentMethod,
-          amount: total,
-        },
-      });
-      await tx.auditLog.create({
-        data: {
-          actorId: session.userId,
-          action: "SALE_CREATED",
-          metadata: { saleId: sale.id, reference },
-        },
-      });
+      const actor: SessionActor = { userId: session.userId, role: session.role };
+      await createSaleTransaction(tx, actor, formData);
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
-      redirect(`${getSalesRedirect(session.role)}?saleError=stock`);
-    }
-    if (error instanceof Error && error.message === "INVALID_AMOUNT") {
-      redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+    if (error instanceof Error) {
+      if (error.message === "INSUFFICIENT_STOCK") {
+        redirect(`${getSalesRedirect(session.role)}?saleError=stock`);
+      }
+      if (error.message === "INVALID_AMOUNT") {
+        redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+      }
     }
     console.error("Sale creation failed", {
       error: error instanceof Error ? error.name : "UnknownError",
@@ -143,53 +78,42 @@ export async function createSaleAction(formData: FormData) {
   redirect(`${getSalesRedirect(session.role)}?saleCreated=1`);
 }
 
+export async function confirmPaymentAction(formData: FormData) {
+  const session = await requireSalesRole();
+  const idempotencyKey = formData.get("idempotencyKey");
+  if (typeof idempotencyKey !== "string" || idempotencyKey === "") {
+    redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+  }
+  try {
+    await prisma.$transaction(async (tx) => {
+      const actor: SessionActor = { userId: session.userId, role: session.role };
+      await confirmPaymentTransaction(tx, actor, idempotencyKey);
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "PAYMENT_NOT_PENDING") {
+      redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+    }
+    console.error("Payment confirmation failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect(`${getSalesRedirect(session.role)}?saleError=system`);
+  }
+  redirect(`${getSalesRedirect(session.role)}?paymentConfirmed=1`);
+}
+
 export async function refundSaleAction(formData: FormData) {
   const session = await requireSalesRole();
   const parsed = refundSchema.safeParse({ saleId: formData.get("saleId") });
   if (!parsed.success) {
     redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
   }
-
   try {
     await prisma.$transaction(async (tx) => {
-      const sale = await tx.sale.findUnique({
-        where: { id: parsed.data.saleId },
-        include: { items: true },
-      });
-      if (!sale || sale.status !== "COMPLETED") {
-        throw new Error("SALE_NOT_REFUNDABLE");
-      }
-
-      const refunded = await tx.sale.updateMany({
-        where: { id: sale.id, status: "COMPLETED" },
-        data: { status: "REFUNDED" },
-      });
-      if (refunded.count !== 1) throw new Error("SALE_NOT_REFUNDABLE");
-      for (const item of sale.items) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stockQuantity: { increment: item.quantity } },
-        });
-        await tx.inventoryMovement.create({
-          data: {
-            productId: item.productId,
-            createdById: session.userId,
-            type: "RETURN",
-            quantityChange: item.quantity,
-            reference: sale.reference,
-          },
-        });
-      }
-      await tx.auditLog.create({
-        data: {
-          actorId: session.userId,
-          action: "SALE_REFUNDED",
-          metadata: { saleId: sale.id, reference: sale.reference },
-        },
-      });
+      const actor: SessionActor = { userId: session.userId, role: session.role };
+      await refundSaleTransaction(tx, actor, parsed.data.saleId);
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "SALE_NOT_REFUNDABLE") {
+    if (error instanceof Error && (error.message === "SALE_NOT_REFUNDABLE")) {
       redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
     }
     console.error("Sale refund failed", {
@@ -200,97 +124,56 @@ export async function refundSaleAction(formData: FormData) {
   redirect(`${getSalesRedirect(session.role)}?saleRefunded=1`);
 }
 
-export async function createCustomerOrderAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
-
-  const parsed = saleSchema.safeParse({
-    productId: formData.get("productId"),
-    quantity: formData.get("quantity"),
-    discount: 0,
-    tax: 0,
-    paymentMethod: formData.get("paymentMethod"),
-  });
-  if (!parsed.success) redirect("/customer?orderError=invalid");
-
-  const profile = await prisma.customerProfile.findUnique({
-    where: { userId: session.userId },
-    select: { id: true },
-  });
-  if (!profile) redirect("/customer?orderError=profile");
-
+export async function cancelSaleAction(formData: FormData) {
+  const session = await requireSalesRole();
+  const parsed = refundSchema.safeParse({ saleId: formData.get("saleId") });
+  if (!parsed.success) {
+    redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+  }
   try {
     await prisma.$transaction(async (tx) => {
-      const product = await tx.product.findUnique({
-        where: { id: parsed.data.productId },
-        select: {
-          id: true,
-          salePrice: true,
-          active: true,
-          stockQuantity: true,
-        },
-      });
-      if (!product?.active || product.stockQuantity < parsed.data.quantity) {
-        throw new Error("INSUFFICIENT_STOCK");
-      }
+      const actor: SessionActor = { userId: session.userId, role: session.role };
+      await cancelSaleTransaction(tx, actor, parsed.data.saleId);
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.message === "SALE_NOT_CANCELLABLE")) {
+      redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
+    }
+    console.error("Sale cancellation failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect(`${getSalesRedirect(session.role)}?saleError=system`);
+  }
+  redirect(`${getSalesRedirect(session.role)}?saleCancelled=1`);
+}
 
-      const decrement = await tx.product.updateMany({
-        where: {
-          id: product.id,
-          active: true,
-          stockQuantity: { gte: parsed.data.quantity },
-        },
-        data: { stockQuantity: { decrement: parsed.data.quantity } },
-      });
-      if (decrement.count !== 1) throw new Error("INSUFFICIENT_STOCK");
+export async function releaseExpiredReservationsAction() {
+  await requirePermission(PERMISSIONS.SALES_MANAGE);
+  try {
+    await prisma.$transaction(async (tx) => {
+      await releaseExpiredReservations(tx);
+    });
+  } catch (error) {
+    console.error("Reservation release failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+  }
+  redirect("/admin?reservationsReleased=1");
+}
 
-      const subtotal = product.salePrice.mul(parsed.data.quantity);
-      const sale = await tx.sale.create({
-        data: {
-          reference: `ORDER-${randomUUID()}`,
-          customerProfileId: profile.id,
-          createdById: session.userId,
-          subtotal,
-          discount: 0,
-          tax: 0,
-          total: subtotal,
-        },
-      });
-      await tx.saleItem.create({
-        data: {
-          saleId: sale.id,
-          productId: product.id,
-          quantity: parsed.data.quantity,
-          unitPrice: product.salePrice,
-          subtotal,
-        },
-      });
-      await tx.inventoryMovement.create({
-        data: {
-          productId: product.id,
-          createdById: session.userId,
-          type: "SALE",
-          quantityChange: -parsed.data.quantity,
-          reference: sale.reference,
-        },
-      });
-      await tx.payment.create({
-        data: {
-          saleId: sale.id,
-          method: parsed.data.paymentMethod,
-          amount: subtotal,
-        },
-      });
-      await tx.auditLog.create({
-        data: {
-          actorId: session.userId,
-          action: "CUSTOMER_ORDER_CREATED",
-          metadata: { saleId: sale.id, reference: sale.reference },
-        },
-      });
+export async function createCustomerOrderAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
+  try {
+    await prisma.$transaction(async (tx) => {
+      const actor: SessionActor = { userId: session.userId, role: "CUSTOMER" };
+      await createSaleTransaction(tx, actor, formData);
     });
   } catch (error) {
     if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
       redirect("/customer?orderError=stock");
+    }
+    if (error instanceof SaleFormError) {
+      redirect("/customer?orderError=invalid");
     }
     console.error("Customer order failed", {
       error: error instanceof Error ? error.name : "UnknownError",

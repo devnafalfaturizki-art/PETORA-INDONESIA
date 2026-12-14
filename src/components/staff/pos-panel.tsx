@@ -1,7 +1,12 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
-import { createSaleAction, refundSaleAction } from "@/features/sales/actions";
+import {
+  cancelSaleAction,
+  confirmPaymentAction,
+  createSaleAction,
+  refundSaleAction,
+} from "@/features/sales/actions";
 
 export async function StaffPosPanel({
   saleError,
@@ -21,6 +26,7 @@ export async function StaffPosPanel({
     prisma.sale.findMany({
       include: {
         items: { include: { product: { select: { name: true } } } },
+        payments: true,
       },
       orderBy: { createdAt: "desc" },
       take: 20,
@@ -57,31 +63,35 @@ export async function StaffPosPanel({
           </p>
         ) : (
           <form action={createSaleAction} className="mt-6 space-y-5">
-            <label className="block text-sm font-medium text-forest">
-              Produk
-              <select
-                name="productId"
-                required
-                className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-              >
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name} · Rp{product.salePrice.toString()} · stok{" "}
-                    {product.stockQuantity}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-sm font-medium text-forest">
-              Jumlah
-              <input
-                name="quantity"
-                type="number"
-                min="1"
-                required
-                className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-              />
-            </label>
+            {[0, 1].map((index) => (
+              <div key={index} className="grid gap-5 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-forest">
+                  Produk {index + 1}
+                  <select
+                    name="productId"
+                    required
+                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
+                  >
+                    {products.map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.name} · Rp{product.salePrice.toString()} · stok{" "}
+                        {product.stockQuantity}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm font-medium text-forest">
+                  Jumlah {index + 1}
+                  <input
+                    name="quantity"
+                    type="number"
+                    min="1"
+                    required
+                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
+                  />
+                </label>
+              </div>
+            ))}
             <label className="block text-sm font-medium text-forest">
               Metode pembayaran
               <select
@@ -123,6 +133,32 @@ export async function StaffPosPanel({
                     <input type="hidden" name="saleId" value={sale.id} />
                     <Button variant="secondary" type="submit">
                       Refund
+                    </Button>
+                  </form>
+                )}
+                {sale.status === "PENDING" &&
+                  sale.payments.find((payment) => payment.idempotencyKey) && (
+                    <form
+                      action={confirmPaymentAction}
+                      className="mt-4"
+                    >
+                      <input
+                        type="hidden"
+                        name="idempotencyKey"
+                        value={
+                          sale.payments
+                            .map((payment) => payment.idempotencyKey)
+                            .find((key) => key !== null) ?? ""
+                        }
+                      />
+                      <Button type="submit">Konfirmasi pembayaran</Button>
+                    </form>
+                  )}
+                {sale.status === "PENDING" && (
+                  <form action={cancelSaleAction} className="mt-4">
+                    <input type="hidden" name="saleId" value={sale.id} />
+                    <Button variant="secondary" type="submit">
+                      Batalkan pesanan
                     </Button>
                   </form>
                 )}

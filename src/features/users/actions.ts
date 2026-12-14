@@ -93,10 +93,7 @@ async function assertAssignableRoles(
   }
 }
 
-async function assertNotLastActiveOwner(
-  tx: Prisma.TransactionClient,
-  userId: string,
-) {
+async function assertNotLastActiveOwner(tx: Prisma.TransactionClient) {
   const ownerCount = await tx.user.count({
     where: {
       active: true,
@@ -286,7 +283,7 @@ export async function updateUserAction(formData: FormData) {
         select: { id: true, roles: { where: { role: { name: "OWNER" } } } },
       });
       if (target && target.roles.length > 0) {
-        await assertNotLastActiveOwner(tx, parsed.data.userId);
+        await assertNotLastActiveOwner(tx);
       }
       await tx.auditLog.create({
         data: {
@@ -333,7 +330,7 @@ export async function deactivateUserAction(formData: FormData) {
         select: { roles: { where: { role: { name: "OWNER" } } } },
       });
       if (target && target.roles.length > 0) {
-        await assertNotLastActiveOwner(tx, userId);
+        await assertNotLastActiveOwner(tx);
       }
       await tx.user.update({
         where: { id: userId },

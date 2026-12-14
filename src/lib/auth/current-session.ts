@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { verifySessionToken, sessionTokenHash } from "@/lib/auth/session";
+import { releaseExpiredReservations } from "@/features/sales/transaction";
 
 export type CurrentSession = {
   userId: string;
@@ -55,6 +56,11 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
     });
 
     if (!user?.active) return null;
+    try {
+      await releaseExpiredReservations(prisma);
+    } catch {
+      // best-effort reservation release; requests still proceed
+    }
     const roles = user.roles
       .map((userRole) => userRole.role)
       .sort(

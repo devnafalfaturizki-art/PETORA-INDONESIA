@@ -184,3 +184,176 @@ export async function stockInAction(formData: FormData) {
   }
   redirect("/admin?inventoryCreated=1");
 }
+
+const stockAdjustmentSchema = z.object({
+  productId: z.string().cuid(),
+  quantity: z.coerce.number().int().refine((n) => n !== 0, { message: "quantity cannot be zero" }),
+  reason: z.string().trim().min(1).max(500),
+});
+
+const productUpdateSchema = z.object({
+  productId: z.string().cuid(),
+  name: z.string().trim().min(2).max(100).optional(),
+  description: z.string().trim().max(500).optional(),
+  salePrice: z.coerce.number().positive().optional(),
+  purchasePrice: z.coerce.number().nonnegative().optional(),
+  stockQuantity: z.coerce.number().int().nonnegative().optional(),
+  minimumStock: z.coerce.number().int().nonnegative().optional(),
+  categoryId: z.string().cuid().optional(),
+  active: z.boolean().optional(),
+});
+
+export async function stockAdjustmentAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const parsed = stockAdjustmentSchema.safeParse({
+    productId: formData.get("productId"),
+    quantity: formData.get("quantity"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) redirect("/admin?inventoryError=invalid");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({
+        where: { id: parsed.data.productId },
+      });
+      if (!product) throw new Error("PRODUCT_NOT_FOUND");
+      const newQuantity = product.stockQuantity + parsed.data.quantity;
+      if (newQuantity < 0) throw new Error("INVALID_STOCK");
+      await tx.product.update({
+        where: { id: product.id },
+        data: { stockQuantity: newQuantity },
+      });
+      await tx.stockAdjustment.create({
+        data: {
+          productId: product.id,
+          createdById: session.userId,
+          quantity: parsed.data.quantity,
+          reason: parsed.data.reason,
+        },
+      });
+      await tx.inventoryMovement.create({
+        data: {
+          productId: product.id,
+          createdById: session.userId,
+          type: "ADJUSTMENT",
+          quantityChange: parsed.data.quantity,
+          notes: parsed.data.reason,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "STOCK_ADJUSTMENT",
+          metadata: { productId: product.id, quantity: parsed.data.quantity },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "INVALID_STOCK") {
+      redirect("/admin?inventoryError=invalid");
+    }
+    console.error("Stock adjustment failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/admin?inventoryError=system");
+  }
+  redirect("/admin?inventoryCreated=1");
+}
+
+export async function updateProductAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const parsed = productUpdateSchema.safeParse({
+    productId: formData.get("productId"),
+    name: formData.get("name") || undefined,
+    description: formData.get("description") || undefined,
+    salePrice: formData.get("salePrice") || undefined,
+    purchasePrice: formData.get("purchasePrice") || undefined,
+    stockQuantity: formData.get("stockQuantity") || undefined,
+    minimumStock: formData.get("minimumStock") || undefined,
+    categoryId: formData.get("categoryId") || undefined,
+    active: formData.get("active") === "true" ? true : formData.get("active") === "false" ? false : undefined,
+  });
+  if (!parsed.success) redirect("/admin?inventoryError=invalid");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({
+        where: { id: parsed.data.productId },
+      });
+      if (!product) throw new Error("PRODUCT_NOT_FOUND");
+      if (parsed.data.categoryId) {
+        const category = await tx.productCategory.findUnique({
+          where: { id: parsed.data.categoryId },
+        });
+        if (!category) throw new Error("CATEGORY_NOT_FOUND");
+      }
+      await tx.product.update({
+        where: { id: product.id },
+        data: {
+          ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+          ...(parsed.data.description !== undefined ? { description: parsed.data.description } : {}),
+          ...(parsed.data.salePrice !== undefined ? { salePrice: parsed.data.salePrice } : {}),
+          ...(parsed.data.purchasePrice !== undefined ? { purchasePrice: parsed.data.purchasePrice } : {}),
+          ...(parsed.data.stockQuantity !== undefined ? { stockQuantity: parsed.data.stockQuantity } : {}),
+          ...(parsed.data.minimumStock !== undefined ? { minimumStock: parsed.data.minimumStock } : {}),
+          ...(parsed.data.categoryId !== undefined ? { categoryId: parsed.data.categoryId } : {}),
+          ...(parsed.data.active !== undefined ? { active: parsed.data.active } : {}),
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "PRODUCT_UPDATED",
+          metadata: { productId: product.id },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.message === "PRODUCT_NOT_FOUND" || error.message === "CATEGORY_NOT_FOUND")) {
+      redirect("/admin?inventoryError=invalid");
+    }
+    console.error("Product update failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/admin?inventoryError=system");
+  }
+  redirect("/admin?inventoryCreated=1");
+}
+
+export async function archiveProductAction(formData: FormData) {
+  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const parsed = z.object({ productId: z.string().cuid() }).safeParse({
+    productId: formData.get("productId"),
+  });
+  if (!parsed.success) redirect("/admin?inventoryError=invalid");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({
+        where: { id: parsed.data.productId },
+      });
+      if (!product) throw new Error("PRODUCT_NOT_FOUND");
+      await tx.product.update({
+        where: { id: product.id },
+        data: { active: !product.active },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: product.active ? "PRODUCT_ARCHIVED" : "PRODUCT_UNARCHIVED",
+          metadata: { productId: product.id },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "PRODUCT_NOT_FOUND") {
+      redirect("/admin?inventoryError=invalid");
+    }
+    console.error("Product archive failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/admin?inventoryError=system");
+  }
+  redirect("/admin?inventoryCreated=1");
+}
