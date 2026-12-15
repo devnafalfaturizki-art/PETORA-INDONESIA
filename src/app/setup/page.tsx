@@ -48,7 +48,7 @@ export default async function SetupPage({
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <Card className="w-full max-w-xl">
         <p className="text-sm font-semibold text-muted">Installation Wizard</p>
-        <h1 className="mt-2 text-3xl font-semibold text-forest">
+        <h1 className="mt-2 text-3xl font-semibold text-text-primary">
           Konfigurasi instalasi pertama
         </h1>
         <p className="mt-3 text-sm text-foreground/65">
@@ -62,7 +62,7 @@ export default async function SetupPage({
           <li>4. Modul & selesai</li>
         </ol>
         <div className="mt-6 rounded-xl border bg-background p-4 text-sm">
-          <p className="font-semibold text-forest">
+          <p className="font-semibold text-text-primary">
             {databaseAvailable
               ? "Database tersedia"
               : "Database tidak tersedia"}
@@ -114,7 +114,7 @@ export default async function SetupPage({
             <Input id="address" name="address" />
           </FormField>
           <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-medium text-forest">
+            <legend className="text-sm font-medium text-text-primary">
               Modul aktif
             </legend>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">

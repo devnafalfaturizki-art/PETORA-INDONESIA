@@ -29,7 +29,7 @@ export default async function LoginPage({
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <Card className="w-full max-w-md">
         <p className="text-sm font-semibold text-muted">PETORA</p>
-        <h1 className="mt-2 text-3xl font-semibold text-forest">Masuk</h1>
+        <h1 className="mt-2 text-3xl font-semibold text-text-primary">Masuk</h1>
         {error && (
           <Alert variant="danger" className="mt-4">
             {error}
@@ -58,7 +58,7 @@ export default async function LoginPage({
         </form>
         <Link
           href="/setup"
-          className="mt-6 block text-center text-sm font-semibold text-forest hover:underline"
+          className="mt-6 block text-center text-sm font-semibold text-text-primary hover:underline"
         >
           Konfigurasi instalasi pertama
         </Link>

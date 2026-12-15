@@ -60,7 +60,7 @@ export async function StaffPosPanel({
       )}
 
       <Card>
-        <h3 className="text-xl font-semibold text-forest">POS</h3>
+        <h3 className="text-xl font-semibold text-text-primary">POS</h3>
         {products.length === 0 ? (
           <p className="mt-3 text-sm text-foreground/65">
             Belum ada produk dengan stok tersedia.
@@ -118,13 +118,13 @@ export async function StaffPosPanel({
 
       {sales.length > 0 && (
         <section>
-          <h3 className="text-xl font-semibold text-forest">
+          <h3 className="text-xl font-semibold text-text-primary">
             Penjualan terbaru
           </h3>
           <div className="mt-4 grid gap-4">
             {sales.map((sale) => (
               <Card key={sale.id}>
-                <p className="font-semibold text-forest">
+                <p className="font-semibold text-text-primary">
                   {sale.reference} · {sale.status}
                 </p>
                 <p className="mt-2 text-sm text-foreground/65">

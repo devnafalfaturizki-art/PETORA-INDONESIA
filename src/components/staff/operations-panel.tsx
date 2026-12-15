@@ -57,7 +57,7 @@ export async function OperationsPanel({
       {role === "GROOMER" && (
         <>
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Buat pekerjaan grooming
             </h3>
             <form
@@ -97,7 +97,7 @@ export async function OperationsPanel({
 
           {groomingJobs.map((job) => (
             <Card key={job.id}>
-              <p className="font-semibold text-forest">
+              <p className="font-semibold text-text-primary">
                 {job.pet.name} · {job.serviceName} ·{" "}
                 {groomingLabels[job.status]}
               </p>
@@ -125,7 +125,7 @@ export async function OperationsPanel({
       {role === "VETERINARIAN" && (
         <>
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Admit rawat inap
             </h3>
             <form
@@ -157,7 +157,7 @@ export async function OperationsPanel({
 
           {inpatientStays.map((stay) => (
             <Card key={stay.id}>
-              <p className="font-semibold text-forest">
+              <p className="font-semibold text-text-primary">
                 {stay.pet.name} · Kandang {stay.kennel} ·{" "}
                 {inpatientLabels[stay.status]}
               </p>

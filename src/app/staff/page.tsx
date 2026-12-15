@@ -55,7 +55,7 @@ function StaffModuleDisabled({
   return (
     <PortalShell role="STAFF" permissions={permissions}>
       <Card>
-        <p className="font-semibold text-forest">
+        <p className="font-semibold text-text-primary">
           Modul {moduleName} tidak aktif
         </p>
         <p className="mt-2 text-sm text-foreground/65">
@@ -271,13 +271,13 @@ export default async function StaffPage({
 
         {canManageAppointments && unassignedAppointments.length > 0 && (
           <section className="mt-8">
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Antrean tanpa dokter
             </h3>
             <div className="mt-4 grid gap-4">
               {unassignedAppointments.map((appointment) => (
                 <Card key={appointment.id}>
-                  <p className="font-semibold text-forest">
+                  <p className="font-semibold text-text-primary">
                     {appointment.pet.name} ·{" "}
                     {formatDateTime(appointment.scheduledAt)}
                   </p>
@@ -332,7 +332,7 @@ export default async function StaffPage({
               <Card key={appointment.id}>
                 <div className="flex flex-col justify-between gap-4 sm:flex-row">
                   <div>
-                    <p className="font-semibold text-forest">
+                    <p className="font-semibold text-text-primary">
                       {appointment.pet.name} ·{" "}
                       {statusLabels[appointment.status]}
                     </p>
@@ -512,7 +512,7 @@ export default async function StaffPage({
                           name="notes"
                         />
                       </FormField>
-                      <label className="flex items-center gap-3 text-sm font-medium text-forest sm:col-span-2">
+                      <label className="flex items-center gap-3 text-sm font-medium text-text-primary sm:col-span-2">
                         <Checkbox name="publishToCustomer" />
                         Tampilkan rekam medis ini kepada pelanggan
                       </label>
@@ -528,7 +528,7 @@ export default async function StaffPage({
 
         {session.role === "VETERINARIAN" && veterinarian?.active && (
           <Card className="mt-8">
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Catat vaksinasi
             </h3>
             <form

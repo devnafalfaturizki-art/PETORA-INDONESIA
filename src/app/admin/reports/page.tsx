@@ -116,37 +116,37 @@ export default async function ReportsPage({
         <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Card>
             <p className="text-sm text-foreground/65">Pendapatan penjualan</p>
-            <p className="mt-2 text-xl font-semibold text-forest">
+            <p className="mt-2 text-xl font-semibold text-text-primary">
               {idr.format(Number(report.salesSummary.revenue))}
             </p>
           </Card>
           <Card>
             <p className="text-sm text-foreground/65">Refund</p>
-            <p className="mt-2 text-xl font-semibold text-forest">
+            <p className="mt-2 text-xl font-semibold text-text-primary">
               {idr.format(Number(report.salesSummary.refunds))}
             </p>
           </Card>
           <Card>
             <p className="text-sm text-foreground/65">Pengeluaran</p>
-            <p className="mt-2 text-xl font-semibold text-forest">
+            <p className="mt-2 text-xl font-semibold text-text-primary">
               {idr.format(Number(report.expenseTotal))}
             </p>
           </Card>
           <Card>
             <p className="text-sm text-foreground/65">Appointment</p>
-            <p className="mt-2 text-3xl font-semibold text-forest">
+            <p className="mt-2 text-3xl font-semibold text-text-primary">
               {report.appointmentCount}
             </p>
           </Card>
           <Card>
             <p className="text-sm text-foreground/65">Rekam medis</p>
-            <p className="mt-2 text-3xl font-semibold text-forest">
+            <p className="mt-2 text-3xl font-semibold text-text-primary">
               {report.medicalRecordCount}
             </p>
           </Card>
           <Card>
             <p className="text-sm text-foreground/65">Grooming / rawat inap</p>
-            <p className="mt-2 text-3xl font-semibold text-forest">
+            <p className="mt-2 text-3xl font-semibold text-text-primary">
               {report.groomingJobCount} / {report.inpatientStayCount}
             </p>
           </Card>
@@ -155,7 +155,7 @@ export default async function ReportsPage({
         <div className="mt-8">
           <a
             href={exportUrl}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-semibold text-forest hover:bg-sage/15"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border bg-white px-5 text-sm font-semibold text-text-primary hover:bg-sage/15"
           >
             Unduh laporan penjualan CSV
           </a>
@@ -163,7 +163,7 @@ export default async function ReportsPage({
 
         <section className="mt-8">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Catat pengeluaran
             </h3>
             <form
@@ -209,7 +209,7 @@ export default async function ReportsPage({
         </section>
 
         <section className="mt-8">
-          <h3 className="text-xl font-semibold text-forest">
+          <h3 className="text-xl font-semibold text-text-primary">
             Pengeluaran periode
           </h3>
           {expenses.length === 0 ? (
@@ -222,7 +222,7 @@ export default async function ReportsPage({
             <div className="mt-4 grid gap-4">
               {expenses.map((expense) => (
                 <Card key={expense.id}>
-                  <p className="font-semibold text-forest">
+                  <p className="font-semibold text-text-primary">
                     {expense.category} · {idr.format(Number(expense.amount))}
                   </p>
                   <p className="mt-2 text-sm text-foreground/65">

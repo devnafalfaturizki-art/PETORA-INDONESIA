@@ -266,7 +266,7 @@ export default async function AdminPage({
 
         <section className="mt-8">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Buat akun pelanggan
             </h3>
             <form
@@ -310,7 +310,7 @@ export default async function AdminPage({
         <NotificationPanel />
 
         <section className="mt-8">
-          <h3 className="text-xl font-semibold text-forest">
+          <h3 className="text-xl font-semibold text-text-primary">
             Daftar pelanggan
           </h3>
           {customers.length === 0 ? (
@@ -323,7 +323,7 @@ export default async function AdminPage({
             <div className="mt-4 grid gap-4">
               {customers.map((customer) => (
                 <Card key={customer.id}>
-                  <p className="font-semibold text-forest">
+                  <p className="font-semibold text-text-primary">
                     {customer.user.name}
                   </p>
                   <p className="mt-1 text-sm text-foreground/65">
@@ -338,7 +338,7 @@ export default async function AdminPage({
         {clinicEnabled && (
         <section className="mt-8 grid gap-8 lg:grid-cols-2">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Tambah layanan
             </h3>
             <form action={createServiceAction} className="mt-6 space-y-5">
@@ -375,7 +375,7 @@ export default async function AdminPage({
           </Card>
 
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Tambah akun dokter
             </h3>
               <form
@@ -413,7 +413,7 @@ export default async function AdminPage({
         {groomingEnabled && (
         <section className="mt-8">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Tambah akun groomer
             </h3>
             <form
@@ -453,7 +453,7 @@ export default async function AdminPage({
         {clinicEnabled && (
         <section className="mt-8">
           <Card>
-              <h3 className="text-xl font-semibold text-forest">
+              <h3 className="text-xl font-semibold text-text-primary">
                 Tambah vaksin
               </h3>
             <form
@@ -475,19 +475,19 @@ export default async function AdminPage({
         {clinicEnabled && (
         <section className="mt-8 grid gap-8 lg:grid-cols-3">
           <Card>
-            <h3 className="font-semibold text-forest">Layanan aktif</h3>
+            <h3 className="font-semibold text-text-primary">Layanan aktif</h3>
             <p className="mt-2 text-sm text-foreground/65">
               {services.filter((service) => service.active).length} layanan
             </p>
           </Card>
           <Card>
-            <h3 className="font-semibold text-forest">Dokter aktif</h3>
+            <h3 className="font-semibold text-text-primary">Dokter aktif</h3>
             <p className="mt-2 text-sm text-foreground/65">
               {veterinarians.filter((vet) => vet.active).length} dokter
             </p>
           </Card>
           <Card>
-            <h3 className="font-semibold text-forest">Vaksin aktif</h3>
+            <h3 className="font-semibold text-text-primary">Vaksin aktif</h3>
             <p className="mt-2 text-sm text-foreground/65">
               {vaccines.filter((vaccine) => vaccine.active).length} vaksin
             </p>
@@ -498,7 +498,7 @@ export default async function AdminPage({
         {petshopEnabled && (
         <section className="mt-8 grid gap-8 lg:grid-cols-2">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Tambah kategori
             </h3>
             <form action={createCategoryAction} className="mt-6 space-y-5">
@@ -514,7 +514,7 @@ export default async function AdminPage({
           </Card>
 
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Tambah supplier
             </h3>
             <form action={createSupplierAction} className="mt-6 space-y-5">
@@ -540,7 +540,7 @@ export default async function AdminPage({
         {petshopEnabled && (
         <section className="mt-8">
           <Card>
-              <h3 className="text-xl font-semibold text-forest">
+              <h3 className="text-xl font-semibold text-text-primary">
                 Tambah produk
               </h3>
             {categories.length === 0 ? (
@@ -632,7 +632,7 @@ export default async function AdminPage({
         {petshopEnabled && (
         <section className="mt-8 grid gap-8 lg:grid-cols-2">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">Tambah stok</h3>
+            <h3 className="text-xl font-semibold text-text-primary">Tambah stok</h3>
             {products.length === 0 ? (
               <p className="mt-3 text-sm text-foreground/65">
                 Belum ada produk.
@@ -667,7 +667,7 @@ export default async function AdminPage({
           </Card>
 
           <Card>
-            <h3 className="text-xl font-semibold text-forest">POS</h3>
+            <h3 className="text-xl font-semibold text-text-primary">POS</h3>
             {products.length === 0 ? (
               <p className="mt-3 text-sm text-foreground/65">
                 Belum ada produk.
@@ -720,7 +720,7 @@ export default async function AdminPage({
 
         {petshopEnabled && (
         <section className="mt-8">
-          <h3 className="text-xl font-semibold text-forest">
+          <h3 className="text-xl font-semibold text-text-primary">
             Penjualan terbaru
           </h3>
           {sales.length === 0 ? (
@@ -733,7 +733,7 @@ export default async function AdminPage({
             <div className="mt-4 grid gap-4">
               {sales.map((sale) => (
                 <Card key={sale.id}>
-                  <p className="font-semibold text-forest">
+                  <p className="font-semibold text-text-primary">
                     {sale.reference} · {sale.status}
                   </p>
                   <p className="mt-2 text-sm text-foreground/65">
@@ -760,7 +760,7 @@ export default async function AdminPage({
         {petshopEnabled && (
         <section className="mt-8">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Buat purchase order
             </h3>
             {suppliers.length === 0 || products.length === 0 ? (
@@ -821,13 +821,13 @@ export default async function AdminPage({
 
         {petshopEnabled && purchaseOrders.length > 0 && (
           <section className="mt-8">
-            <h3 className="text-xl font-semibold text-forest">
+            <h3 className="text-xl font-semibold text-text-primary">
               Purchase order
             </h3>
             <div className="mt-4 grid gap-4">
               {purchaseOrders.map((order) => (
                 <Card key={order.id}>
-                  <p className="font-semibold text-forest">
+                  <p className="font-semibold text-text-primary">
                     {order.supplier.name} · {order.status}
                   </p>
                   <p className="mt-2 text-sm text-foreground/65">

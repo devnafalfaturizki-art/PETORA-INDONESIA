@@ -34,7 +34,7 @@ export function PetForm({
 
   return (
     <Card>
-      <h3 className="text-xl font-semibold text-forest">{title}</h3>
+      <h3 className="text-xl font-semibold text-text-primary">{title}</h3>
       <form action={action} className="mt-6 grid gap-5 sm:grid-cols-2">
         {pet && <input type="hidden" name="petId" value={pet.id} />}
         <FormField

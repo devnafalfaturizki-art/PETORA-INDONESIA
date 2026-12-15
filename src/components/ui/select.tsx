@@ -8,7 +8,7 @@ export function Select({
   return (
     <select
       className={cn(
-        "min-h-11 w-full rounded-xl border bg-white px-4 text-sm text-foreground transition-colors focus:border-forest focus:ring-2 focus:ring-forest/15 disabled:cursor-not-allowed disabled:bg-background disabled:text-muted",
+        "min-h-10 w-full rounded-[10px] border border-border bg-white px-4 text-sm text-text-primary transition-colors focus:border-blue focus:ring-2 focus:ring-blue/15 disabled:cursor-not-allowed disabled:bg-secondary-bg disabled:text-text-tertiary",
         className,
       )}
       {...props}

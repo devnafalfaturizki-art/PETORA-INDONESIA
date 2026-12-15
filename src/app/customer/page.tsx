@@ -204,13 +204,13 @@ export default async function CustomerPage({
           <div className="mt-8 space-y-8">
             {notifications.length > 0 && (
               <section>
-                <h3 className="text-xl font-semibold text-forest">
+                <h3 className="text-xl font-semibold text-text-primary">
                   Notifikasi
                 </h3>
                 <div className="mt-4 grid gap-4">
                   {notifications.map((notification) => (
                     <Card key={notification.id}>
-                      <p className="font-semibold text-forest">
+                      <p className="font-semibold text-text-primary">
                         {notification.title}
                       </p>
                       <p className="mt-2 text-sm text-foreground/65">
@@ -239,7 +239,7 @@ export default async function CustomerPage({
 
             {orders.length > 0 && (
               <section>
-                <h3 className="text-xl font-semibold text-forest">
+                <h3 className="text-xl font-semibold text-text-primary">
                   Riwayat pesanan
                 </h3>
                 <div className="mt-4 grid gap-4">
@@ -249,7 +249,7 @@ export default async function CustomerPage({
                     );
                     return (
                       <Card key={order.id}>
-                        <p className="font-semibold text-forest">
+                        <p className="font-semibold text-text-primary">
                           {order.reference} · {order.status}
                         </p>
                         <p className="mt-2 text-sm text-foreground/65">
@@ -281,11 +281,11 @@ export default async function CustomerPage({
 
             {products.length > 0 && (
               <section>
-                <h3 className="text-xl font-semibold text-forest">Katalog</h3>
+                <h3 className="text-xl font-semibold text-text-primary">Katalog</h3>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {products.map((product) => (
                     <Card key={product.id}>
-                      <p className="font-semibold text-forest">
+                      <p className="font-semibold text-text-primary">
                         {product.name}
                       </p>
                       <p className="mt-2 text-sm text-foreground/65">
@@ -323,7 +323,7 @@ export default async function CustomerPage({
             )}
 
             <Card>
-              <h3 className="text-xl font-semibold text-forest">
+              <h3 className="text-xl font-semibold text-text-primary">
                 Buat appointment
               </h3>
               {profile.pets.length === 0 || services.length === 0 ? (
@@ -383,13 +383,13 @@ export default async function CustomerPage({
 
             {profile.appointments.length > 0 && (
               <section>
-                <h3 className="text-xl font-semibold text-forest">
+                <h3 className="text-xl font-semibold text-text-primary">
                   Appointment
                 </h3>
                 <div className="mt-4 grid gap-4">
                   {profile.appointments.map((appointment) => (
                     <Card key={appointment.id}>
-                      <p className="font-semibold text-forest">
+                      <p className="font-semibold text-text-primary">
                         {appointment.pet.name} ·{" "}
                         {appointmentStatusLabels[appointment.status]}
                       </p>
@@ -409,13 +409,13 @@ export default async function CustomerPage({
 
             {medicalRecords.length > 0 && (
               <section>
-                <h3 className="text-xl font-semibold text-forest">
+                <h3 className="text-xl font-semibold text-text-primary">
                   Rekam medis yang dibagikan
                 </h3>
                 <div className="mt-4 grid gap-4">
                   {medicalRecords.map((record) => (
                     <Card key={record.id}>
-                      <p className="font-semibold text-forest">
+                      <p className="font-semibold text-text-primary">
                         {record.pet.name} · {formatDate(record.createdAt)}
                       </p>
                       <p className="mt-3 text-sm text-foreground/75">
@@ -461,13 +461,13 @@ export default async function CustomerPage({
 
             {vaccinationRecords.length > 0 && (
               <section>
-                <h3 className="text-xl font-semibold text-forest">
+                <h3 className="text-xl font-semibold text-text-primary">
                   Riwayat vaksinasi
                 </h3>
                 <div className="mt-4 grid gap-4">
                   {vaccinationRecords.map((record) => (
                     <Card key={record.id}>
-                      <p className="font-semibold text-forest">
+                      <p className="font-semibold text-text-primary">
                         {record.pet.name} · {record.vaccine.name}
                       </p>
                       <p className="mt-2 text-sm text-foreground/65">

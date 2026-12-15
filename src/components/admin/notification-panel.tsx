@@ -16,7 +16,7 @@ export async function NotificationPanel() {
 
   return (
     <Card className="mt-8">
-      <h3 className="text-xl font-semibold text-forest">
+      <h3 className="text-xl font-semibold text-text-primary">
         Kirim notifikasi pelanggan
       </h3>
       {customers.length === 0 ? (

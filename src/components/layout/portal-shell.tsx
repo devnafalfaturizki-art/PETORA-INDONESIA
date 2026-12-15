@@ -47,19 +47,19 @@ export function PortalShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 hidden w-72 border-r bg-forest p-6 text-white lg:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-72 border-r bg-white p-6 text-text-primary lg:block">
         <Link
           href="/"
           className="flex items-center gap-3 text-lg font-semibold"
         >
-          <PawPrint aria-hidden="true" className="size-7 text-sage" />
+          <PawPrint aria-hidden="true" className="size-7 text-blue" />
           PETORA
         </Link>
-        <p className="mt-2 text-sm text-sage">{copy.title}</p>
+        <p className="mt-2 text-sm text-text-secondary">{copy.title}</p>
         <nav aria-label="Navigasi portal" className="mt-10 space-y-2">
           <Link
             href={copy.href}
-            className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-sm font-medium"
+            className="flex items-center gap-3 rounded-[10px] bg-blue-lighter px-4 py-3 text-sm font-medium text-blue"
           >
             <LayoutDashboard aria-hidden="true" className="size-5" />
             Dashboard
@@ -68,7 +68,7 @@ export function PortalShell({
             <Link
               key={href}
               href={href}
-              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-sage hover:bg-white/10"
+              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-text-secondary hover:bg-blue-lighter"
             >
               <Icon aria-hidden="true" className="size-5" />
               {label}
@@ -84,7 +84,7 @@ export function PortalShell({
               <p className="text-xs font-semibold uppercase tracking-widest text-muted">
                 {copy.label}
               </p>
-              <h1 className="text-xl font-semibold text-forest">
+              <h1 className="text-xl font-semibold text-text-primary">
                 {copy.title}
               </h1>
             </div>
@@ -102,7 +102,7 @@ export function PortalShell({
               <Link
                 key={href}
                 href={href}
-                className="flex shrink-0 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-forest"
+                className="flex shrink-0 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-text-primary"
               >
                 <Icon aria-hidden="true" className="size-4" />
                 {label}

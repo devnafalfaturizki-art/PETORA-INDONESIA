@@ -9,7 +9,7 @@ export function Card({ className, padding = "md", ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl border bg-paper shadow-sm shadow-forest/5",
+        "rounded-[12px] border border-border-subtle bg-white shadow-[0_1px_2px_rgba(0,0,0,.04),0_4px_16px_rgba(0,0,0,.06)]",
         padding === "sm" ? "p-4" : padding === "lg" ? "p-8" : "p-6",
         className,
       )}

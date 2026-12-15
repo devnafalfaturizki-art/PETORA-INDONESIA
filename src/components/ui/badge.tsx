@@ -13,7 +13,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold",
+        "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium",
         variant === "success"
           ? "bg-success/10 text-success"
           : variant === "warning"
@@ -22,7 +22,7 @@ export function Badge({
               ? "bg-danger/10 text-danger"
               : variant === "info"
                 ? "bg-info/10 text-info"
-                : "bg-sage/25 text-forest",
+                : "bg-blue-light text-text-primary",
         className,
       )}
       {...props}

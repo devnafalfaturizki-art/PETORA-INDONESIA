@@ -15,19 +15,19 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center rounded-xl font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center rounded-[10px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
         size === "sm"
-          ? "min-h-9 px-3 text-xs"
+          ? "min-h-9 px-3 text-[13px]"
           : size === "lg"
             ? "min-h-12 px-6 text-base"
-            : "min-h-11 px-5 text-sm",
+            : "min-h-10 px-5 text-sm",
         variant === "primary"
-          ? "bg-forest text-white hover:bg-forest/90"
+          ? "bg-blue text-white hover:bg-blue-hover active:bg-blue-active"
           : variant === "secondary"
-            ? "border bg-white text-forest hover:bg-sage/15"
+            ? "border border-border bg-white text-text-primary hover:bg-secondary-bg"
             : variant === "danger"
               ? "bg-danger text-white hover:bg-danger/90"
-              : "text-forest hover:bg-sage/15",
+              : "text-blue hover:bg-blue-lighter",
         className,
       )}
       {...props}
