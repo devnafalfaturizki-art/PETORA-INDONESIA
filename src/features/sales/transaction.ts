@@ -272,6 +272,9 @@ export async function confirmPaymentTransaction(
     include: { reservations: true },
   });
   if (!sale || sale.status !== "PENDING") throw new Error("SALE_NOT_PAYMENT_PENDING");
+  if (sale.reservations.some((r) => r.status === "RELEASED")) {
+    throw new Error("SALE_RESERVATION_EXPIRED");
+  }
   await tx.sale.update({
     where: { id: sale.id },
     data: {
