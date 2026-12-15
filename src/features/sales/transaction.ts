@@ -85,13 +85,19 @@ export async function createSaleTransaction(
   const parsed = parseSaleForm(formData);
 
   // Validate items against products and available (unreserved) stock.
+  // Aggregate quantity per productId.
+  const qtyByProduct = new Map<string, number>();
+  for (const item of parsed.items) {
+    qtyByProduct.set(item.productId, (qtyByProduct.get(item.productId) ?? 0) + item.quantity);
+  }
+
   const products = new Map<
     string,
     { id: string; active: boolean; salePrice: Prisma.Decimal; stockQuantity: number; reservedQuantity: number }
   >();
-  for (const item of parsed.items) {
+  for (const [productId, qty] of qtyByProduct) {
     const product = await tx.product.findUnique({
-      where: { id: item.productId },
+      where: { id: productId },
       select: {
         id: true,
         active: true,
@@ -101,10 +107,29 @@ export async function createSaleTransaction(
       },
     });
     if (!product || !product.active) throw new Error("PRODUCT_NOT_AVAILABLE");
-    if (product.stockQuantity - product.reservedQuantity < item.quantity) {
+    if (product.stockQuantity - product.reservedQuantity < qty) {
       throw new Error("INSUFFICIENT_STOCK");
     }
-    if (!products.has(item.productId)) products.set(item.productId, product);
+    products.set(productId, product);
+    // Atomic reservation update.
+    const updated = await tx.product.updateMany({
+      where: {
+        id: productId,
+        stockQuantity: { gte: product.reservedQuantity + qty },
+      },
+      data: { reservedQuantity: { increment: qty } },
+    });
+    // fallback condition using raw subtraction not expressible; check rows
+    if (updated.count !== 1) {
+      // verify via raw condition
+      const raw = await tx.$executeRaw`
+        UPDATE "Product"
+        SET "reservedQuantity" = "reservedQuantity" + ${qty}
+        WHERE "id" = ${productId}
+          AND "stockQuantity" - "reservedQuantity" >= ${qty}
+      `;
+      if (raw !== 1) throw new Error("INSUFFICIENT_STOCK");
+    }
   }
 
   // Build totals.
