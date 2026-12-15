@@ -46,6 +46,8 @@ instalasi melayani satu bisnis dan memiliki satu database PostgreSQL.
   menyediakan state semantik yang konsisten.
 - `Checkbox` menyediakan control pilihan biner dengan focus dan accent
   yang konsisten.
+- Kontras teks sekunder memakai token `muted`; `text-forest/60` tidak
+  digunakan untuk teks kecil karena gagal WCAG AA pada latar putih.
 - Form admin, laporan, user/role, setup, login, POS, dan profil hewan
   menggunakan primitive yang sama.
 - Form appointment, rekam medis, vaksinasi, grooming, rawat inap, dan

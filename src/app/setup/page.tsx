@@ -47,9 +47,7 @@ export default async function SetupPage({
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <Card className="w-full max-w-xl">
-        <p className="text-sm font-semibold text-muted">
-          Installation Wizard
-        </p>
+        <p className="text-sm font-semibold text-muted">Installation Wizard</p>
         <h1 className="mt-2 text-3xl font-semibold text-forest">
           Konfigurasi instalasi pertama
         </h1>

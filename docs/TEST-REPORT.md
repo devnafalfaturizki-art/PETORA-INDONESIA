@@ -23,6 +23,10 @@
   perubahan UI.
 - `npx playwright test e2e/design-system.spec.ts`: **2 snapshot test,
   lulus** untuk login desktop dan mobile.
+- `npx playwright test e2e/design-system.spec.ts`: **3 test, lulus**
+  setelah audit Axe; tidak ada pelanggaran serious/critical.
+- `npm run qa:e2e`: **4 test, lulus**; setup/login, visual admin
+  desktop/mobile, visual login, dan accessibility terverifikasi.
 - `npm run docker:prod:build`: **lulus**; image
   `petora-indonesia:local` berhasil dibangun.
 - `npx next build`: **sukses** (13 route; halaman dengan query DB
@@ -52,6 +56,8 @@
   typecheck, lint, build, dan E2E.
 - `e2e/design-system.spec.ts`: snapshot login desktop/mobile dan
   pemeriksaan token warna primary.
+- `e2e/setup-login.spec.ts`: snapshot admin desktop/mobile pada
+  instalasi bersih.
 - Portal admin, staff, dan customer: form visible, alert, empty state,
   serta control pilihan dimigrasikan ke primitive design system.
 
