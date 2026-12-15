@@ -60,7 +60,7 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
     const roles = user.roles
       .map((userRole) => userRole.role)
       .sort(
-        (a, b) => rolePriority.indexOf(a.name) - rolePriority.indexOf(b.name),
+        (a, b) => (rolePriority.indexOf(a.name) === -1 ? Infinity : rolePriority.indexOf(a.name)) - (rolePriority.indexOf(b.name) === -1 ? Infinity : rolePriority.indexOf(b.name)),
       );
     const role = roles[0]?.name;
     if (!role) return null;
