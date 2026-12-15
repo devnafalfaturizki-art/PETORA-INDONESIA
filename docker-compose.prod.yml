@@ -27,6 +27,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}?schema=public
       APP_ORIGIN: ${APP_ORIGIN}
       SESSION_SECRET: ${SESSION_SECRET}
+      STORAGE_DIR: /app/uploads
     depends_on:
       database:
         condition: service_healthy

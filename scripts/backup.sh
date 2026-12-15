@@ -54,14 +54,9 @@ if ! docker compose -f "$COMPOSE_FILE" exec -T database sh -c \
   exit 1
 fi
 
-# 2. Uploaded files
-: > "$FILES_LIST"
-if [ -d "$UPLOAD_DIR" ]; then
-  (cd "$UPLOAD_DIR" && find . -type f -print 2>/dev/null | sort) > "$FILES_LIST"
-  if [ -s "$FILES_LIST" ]; then
-    tar -czf "${TARGET}.files.tar.gz" -C "$UPLOAD_DIR" . || true
-  fi
-fi
+# 2. Uploaded files from petora_uploads volume
+UPLOADS_TAR="${TARGET}.files.tar.gz"
+docker run --rm -v petora_uploads:/data -v "$(pwd)/$BACKUP_DIR":/backup alpine tar -czf "/backup/$(basename "$UPLOADS_TAR")" -C /data .
 
 # 3. Manifest
 cat > "$MANIFEST" <<MANIFEST_EOF
@@ -73,13 +68,9 @@ MANIFEST_EOF
 
 # 4. Checksums
 : > "$CHECKSUMS"
-sha256sum "$DUMP" >> "$CHECKSUMS" || true
-if [ -s "$FILES_LIST" ]; then
-  while IFS= read -r f; do
-    if [ -f "$UPLOAD_DIR/$f" ]; then
-      sha256sum "$UPLOAD_DIR/$f" >> "$CHECKSUMS" || true
-    fi
-  done < "$FILES_LIST"
+sha256sum "$DUMP" >> "$CHECKSUMS"
+if [ -f "$UPLOADS_TAR" ]; then
+  sha256sum "$UPLOADS_TAR" >> "$CHECKSUMS"
 fi
 
 chmod 600 "$DUMP" "$CHECKSUMS"
