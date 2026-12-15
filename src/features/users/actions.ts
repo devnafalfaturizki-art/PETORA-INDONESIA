@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { revokeSessionsForUser } from "@/lib/auth/session";
-import { isSystemRole, canAssignRole } from "@/lib/role-guards";
+import { isSystemRole, canAssignRole, canAssignPermissions } from "@/lib/role-guards";
 import { hashPassword } from "@/lib/auth/password";
 import {
   requirePermission,
@@ -85,14 +85,17 @@ async function assertAssignableRoles(
   tx: Prisma.TransactionClient,
   roleIds: string[],
   actorRole: string | null,
+  actorPermissions: readonly string[] = [],
 ) {
   for (const roleId of roleIds) {
     const role = await tx.role.findUnique({
       where: { id: roleId },
-      select: { name: true },
+      select: { name: true, permissions: { select: { permission: { select: { code: true } } } } },
     });
     if (!role) throw new Error("ROLE_NOT_FOUND");
     if (!canAssignRole(actorRole, role.name)) throw new Error("FORBIDDEN_ROLE");
+    const perms = role.permissions.map((p) => p.permission.code);
+    if (!canAssignPermissions(actorRole, perms, actorPermissions)) throw new Error("FORBIDDEN_ROLE");
   }
 }
 
@@ -208,6 +211,7 @@ export async function createGroomerAction(formData: FormData) {
 
 export async function createUserAction(formData: FormData) {
   const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actorPermissions = ROLE_PERMISSION_MAP[session.role ?? ""] ?? [];
   const parsed = userSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
@@ -219,7 +223,7 @@ export async function createUserAction(formData: FormData) {
   try {
     const passwordHash = await hashPassword(parsed.data.password);
     await prisma.$transaction(async (tx) => {
-      await assertAssignableRoles(tx, parsed.data.roleIds, session.role);
+      await assertAssignableRoles(tx, parsed.data.roleIds, session.role, actorPermissions);
       const user = await tx.user.create({
         data: {
           name: parsed.data.name,
@@ -255,6 +259,7 @@ export async function createUserAction(formData: FormData) {
 
 export async function updateUserAction(formData: FormData) {
   const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actorPermissions = ROLE_PERMISSION_MAP[session.role ?? ""] ?? [];
   const parsed = updateUserSchema.safeParse({
     userId: formData.get("userId"),
     name: formData.get("name"),
@@ -263,16 +268,39 @@ export async function updateUserAction(formData: FormData) {
     roleIds: formData.getAll("roleIds"),
   });
   if (!parsed.success) redirect("/admin/users?error=invalid");
-  if (
-    parsed.data.userId === session.userId &&
-    (!parsed.data.active || parsed.data.roleIds.length === 0)
-  ) {
+  if (parsed.data.userId === session.userId && (!parsed.data.active || parsed.data.roleIds.length === 0)) {
     redirect("/admin/users?error=forbidden");
+  }
+  if (parsed.data.userId === session.userId) {
+    // prevent self-escalation: new roles must not add permissions beyond current
+    const current = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { roles: { include: { role: { include: { permissions: { include: { permission: true } } } } } } },
+    });
+    const currentPerms = new Set((current?.roles ?? []).flatMap((r) => r.role.permissions.map((p) => p.permission.code)));
+    const newRoles = await prisma.role.findMany({
+      where: { id: { in: parsed.data.roleIds } },
+      include: { permissions: { include: { permission: true } } },
+    });
+    const newPerms = newRoles.flatMap((r) => r.permissions.map((p) => p.permission.code));
+    if (newPerms.some((p) => !currentPerms.has(p))) {
+      redirect("/admin/users?error=forbidden");
+    }
+  }
+  // ADMIN cannot modify/deactivate OWNER users
+  if (session.role !== "OWNER") {
+    const targetRoles = await prisma.user.findUnique({
+      where: { id: parsed.data.userId },
+      select: { roles: { where: { role: { name: "OWNER" } } } },
+    });
+    if (targetRoles && targetRoles.roles.length > 0) {
+      redirect("/admin/users?error=forbidden");
+    }
   }
 
   try {
     await prisma.$transaction(async (tx) => {
-      await assertAssignableRoles(tx, parsed.data.roleIds, session.role);
+      await assertAssignableRoles(tx, parsed.data.roleIds, session.role, actorPermissions);
       await tx.user.update({
         where: { id: parsed.data.userId },
         data: {
@@ -294,8 +322,20 @@ export async function updateUserAction(formData: FormData) {
         where: { id: parsed.data.userId },
         select: { id: true, roles: { where: { role: { name: "OWNER" } } } },
       });
-      if (target && target.roles.length > 0) {
-        await assertNotLastActiveOwner(tx);
+      const targetIsOwner = !!target && target.roles.length > 0;
+      const removingOwner = !parsed.data.roleIds.includes(
+        (await tx.role.findFirst({ where: { name: "OWNER" }, select: { id: true } }))?.id ?? "",
+      );
+      if (targetIsOwner && (!parsed.data.active || removingOwner)) {
+        // count other active owners excluding target
+        const otherCount = await tx.user.count({
+          where: {
+            active: true,
+            id: { not: parsed.data.userId },
+            roles: { some: { role: { name: "OWNER" } } },
+          },
+        });
+        if (otherCount < 1) throw new Error("LAST_ACTIVE_OWNER");
       }
       await tx.auditLog.create({
         data: {
@@ -337,6 +377,15 @@ export async function deactivateUserAction(formData: FormData) {
   if (userId === session.userId) {
     redirect("/admin/users?error=forbidden");
   }
+  if (session.role !== "OWNER") {
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { roles: { where: { role: { name: "OWNER" } } } },
+    });
+    if (target && target.roles.length > 0) {
+      redirect("/admin/users?error=forbidden");
+    }
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -374,6 +423,7 @@ export async function deactivateUserAction(formData: FormData) {
 
 export async function createRoleAction(formData: FormData) {
   const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actorPermissions = ROLE_PERMISSION_MAP[session.role ?? ""] ?? [];
   const permissionCodes = parsePermissionCodes(
     formData.getAll("permissionCodes"),
   );
@@ -383,6 +433,9 @@ export async function createRoleAction(formData: FormData) {
   });
   if (!parsed.success) redirect("/admin/users?error=invalid");
   if (isSystemRole(parsed.data.name)) {
+    redirect("/admin/users?error=forbidden");
+  }
+  if (!canAssignPermissions(session.role, parsed.data.permissionCodes, actorPermissions)) {
     redirect("/admin/users?error=forbidden");
   }
 
@@ -415,6 +468,7 @@ export async function createRoleAction(formData: FormData) {
 
 export async function updateRoleAction(formData: FormData) {
   const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const actorPermissions = ROLE_PERMISSION_MAP[session.role ?? ""] ?? [];
   const permissionCodes = parsePermissionCodes(
     formData.getAll("permissionCodes"),
   );
@@ -433,6 +487,9 @@ export async function updateRoleAction(formData: FormData) {
       });
       if (!existing || isSystemRole(existing.name)) {
         throw new Error("SYSTEM_ROLE_PROTECTED");
+      }
+      if (!canAssignPermissions(session.role, parsed.data.permissionCodes, actorPermissions)) {
+        throw new Error("FORBIDDEN_ROLE");
       }
       await tx.role.update({
         where: { id: parsed.data.roleId },

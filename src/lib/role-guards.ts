@@ -3,8 +3,15 @@ export const SYSTEM_ROLE_NAMES = [
   "ADMIN",
   "VETERINARIAN",
   "RECEPTIONIST",
+  "PETSHOP_STAFF",
   "GROOMER",
   "CUSTOMER",
+] as const;
+
+export const SENSITIVE_PERMISSIONS = [
+  "business.manage",
+  "settings.manage",
+  "users.manage",
 ] as const;
 
 export function isSystemRole(name: string): boolean {
@@ -13,23 +20,30 @@ export function isSystemRole(name: string): boolean {
 
 export type RoleActor = "OWNER" | "ADMIN" | "VETERINARIAN" | "RECEPTIONIST" | "PETSHOP_STAFF" | "GROOMER" | "CUSTOMER" | string | null;
 
-/**
- * Only the OWNER role may manage system roles (OWNER, ADMIN, ...).
- */
 export function canManageRole(actorRole: RoleActor): boolean {
-  if (actorRole === "OWNER") return true;
-  if (actorRole === "ADMIN") return false;
-  return false;
+  return actorRole === "OWNER";
 }
 
-/**
- * A role may only be assigned to a user when the actor is allowed:
- * - the target is not a system role unless the actor is OWNER.
- * - self-demotion is rejected by callers (target user === actor).
- */
 export function canAssignRole(actorRole: RoleActor, targetRoleName: string): boolean {
   if (isSystemRole(targetRoleName)) {
     return canManageRole(actorRole);
+  }
+  return true;
+}
+
+export function canAssignPermissions(
+  actorRole: RoleActor,
+  permissionCodes: readonly string[],
+  actorPermissions: readonly string[] = [],
+): boolean {
+  const isOwner = actorRole === "OWNER";
+  for (const code of permissionCodes) {
+    if ((SENSITIVE_PERMISSIONS as readonly string[]).includes(code) && !isOwner) {
+      return false;
+    }
+    if (!isOwner && !actorPermissions.includes(code)) {
+      return false;
+    }
   }
   return true;
 }
