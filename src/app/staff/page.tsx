@@ -58,7 +58,7 @@ function StaffModuleDisabled({
         <p className="font-semibold text-text-primary">
           Modul {moduleName} tidak aktif
         </p>
-        <p className="mt-2 text-sm text-foreground/65">
+        <p className="mt-2 text-sm text-text-secondary">
           Hubungi owner untuk mengaktifkan modul ini.
         </p>
       </Card>
@@ -281,7 +281,7 @@ export default async function StaffPage({
                     {appointment.pet.name} ·{" "}
                     {formatDateTime(appointment.scheduledAt)}
                   </p>
-                  <p className="mt-1 text-sm text-foreground/65">
+                  <p className="mt-1 text-sm text-text-secondary">
                     {appointment.services
                       .map(({ service }) => service.name)
                       .join(", ")}
@@ -336,11 +336,11 @@ export default async function StaffPage({
                       {appointment.pet.name} ·{" "}
                       {statusLabels[appointment.status]}
                     </p>
-                    <p className="mt-2 text-sm text-foreground/65">
+                    <p className="mt-2 text-sm text-text-secondary">
                       {appointment.customerProfile.user.name} ·{" "}
                       {formatDateTime(appointment.scheduledAt)}
                     </p>
-                    <p className="mt-1 text-sm text-foreground/65">
+                    <p className="mt-1 text-sm text-text-secondary">
                       {appointment.services
                         .map(({ service }) => service.name)
                         .join(", ")}
@@ -384,7 +384,7 @@ export default async function StaffPage({
                     appointment.status === "IN_PROGRESS") && (
                     <form
                       action={createMedicalRecordAction}
-                      className="mt-6 grid gap-5 border-t pt-6 sm:grid-cols-2"
+                      className="mt-6 grid gap-5 border-t border-border-subtle pt-6 sm:grid-cols-2"
                     >
                       <input
                         type="hidden"

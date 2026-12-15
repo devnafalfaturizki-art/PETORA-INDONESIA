@@ -80,45 +80,45 @@ export default async function CustomerPage({
     }),
     clinicEnabled
       ? prisma.service.findMany({
-      where: { active: true },
-      orderBy: { name: "asc" },
+          where: { active: true },
+          orderBy: { name: "asc" },
         })
       : Promise.resolve([]),
     petshopEnabled
       ? prisma.product.findMany({
-      where: { active: true, stockQuantity: { gt: 0 } },
-      include: { category: { select: { name: true } } },
-      orderBy: { name: "asc" },
+          where: { active: true, stockQuantity: { gt: 0 } },
+          include: { category: { select: { name: true } } },
+          orderBy: { name: "asc" },
         })
       : Promise.resolve([]),
   ]);
   const [medicalRecords, vaccinationRecords] =
     profile && clinicEnabled
-    ? await Promise.all([
-        prisma.medicalRecord.findMany({
-          where: {
-            visibleToCustomer: true,
-            pet: { customerProfileId: profile.id },
-          },
-          include: {
-            pet: { select: { name: true } },
-            vitalSigns: true,
-            diagnoses: true,
-            treatments: true,
-            prescriptions: { include: { items: true } },
-          },
-          orderBy: { createdAt: "desc" },
-        }),
-        prisma.vaccinationRecord.findMany({
-          where: { pet: { customerProfileId: profile.id } },
-          include: {
-            pet: { select: { name: true } },
-            vaccine: { select: { name: true } },
-          },
-          orderBy: { administeredAt: "desc" },
-        }),
-      ])
-    : [[], []];
+      ? await Promise.all([
+          prisma.medicalRecord.findMany({
+            where: {
+              visibleToCustomer: true,
+              pet: { customerProfileId: profile.id },
+            },
+            include: {
+              pet: { select: { name: true } },
+              vitalSigns: true,
+              diagnoses: true,
+              treatments: true,
+              prescriptions: { include: { items: true } },
+            },
+            orderBy: { createdAt: "desc" },
+          }),
+          prisma.vaccinationRecord.findMany({
+            where: { pet: { customerProfileId: profile.id } },
+            include: {
+              pet: { select: { name: true } },
+              vaccine: { select: { name: true } },
+            },
+            orderBy: { administeredAt: "desc" },
+          }),
+        ])
+      : [[], []];
 
   const error = params.petError ? errors[params.petError] : undefined;
   const appointmentError = params.appointmentError
@@ -134,16 +134,16 @@ export default async function CustomerPage({
 
   const orders =
     profile && petshopEnabled
-    ? await prisma.sale.findMany({
-        where: { customerProfileId: profile.id },
-        include: {
-          items: { include: { product: { select: { name: true } } } },
-          payments: true,
-        },
-        orderBy: { createdAt: "desc" },
-        take: 20,
-      })
-    : [];
+      ? await prisma.sale.findMany({
+          where: { customerProfileId: profile.id },
+          include: {
+            items: { include: { product: { select: { name: true } } } },
+            payments: true,
+          },
+          orderBy: { createdAt: "desc" },
+          take: 20,
+        })
+      : [];
 
   return (
     <PortalShell role="CUSTOMER" permissions={session.permissions}>
@@ -213,7 +213,7 @@ export default async function CustomerPage({
                       <p className="font-semibold text-text-primary">
                         {notification.title}
                       </p>
-                      <p className="mt-2 text-sm text-foreground/65">
+                      <p className="mt-2 text-sm text-text-secondary">
                         {notification.message}
                       </p>
                       {!notification.readAt && (
@@ -252,7 +252,7 @@ export default async function CustomerPage({
                         <p className="font-semibold text-text-primary">
                           {order.reference} · {order.status}
                         </p>
-                        <p className="mt-2 text-sm text-foreground/65">
+                        <p className="mt-2 text-sm text-text-secondary">
                           {order.items
                             .map(
                               (item) =>
@@ -260,11 +260,11 @@ export default async function CustomerPage({
                             )
                             .join(", ")}
                         </p>
-                        <p className="mt-1 text-sm text-foreground/65">
+                        <p className="mt-1 text-sm text-text-secondary">
                           Status pesanan: {order.orderStatus}
                           {" · "}Status pelayanan: {order.fulfillmentStatus}
                         </p>
-                        <p className="mt-1 text-sm text-foreground/65">
+                        <p className="mt-1 text-sm text-text-secondary">
                           Pembayaran:{" "}
                           {payment
                             ? "Diverifikasi"
@@ -281,14 +281,16 @@ export default async function CustomerPage({
 
             {products.length > 0 && (
               <section>
-                <h3 className="text-xl font-semibold text-text-primary">Katalog</h3>
+                <h3 className="text-xl font-semibold text-text-primary">
+                  Katalog
+                </h3>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {products.map((product) => (
                     <Card key={product.id}>
                       <p className="font-semibold text-text-primary">
                         {product.name}
                       </p>
-                      <p className="mt-2 text-sm text-foreground/65">
+                      <p className="mt-2 text-sm text-text-secondary">
                         {product.category.name} · Rp
                         {product.salePrice.toString()}
                       </p>
@@ -327,7 +329,7 @@ export default async function CustomerPage({
                 Buat appointment
               </h3>
               {profile.pets.length === 0 || services.length === 0 ? (
-                <p className="mt-3 text-sm text-foreground/65">
+                <p className="mt-3 text-sm text-text-secondary">
                   Tambahkan profil hewan dan tunggu layanan tersedia.
                 </p>
               ) : (
@@ -347,8 +349,8 @@ export default async function CustomerPage({
                   <FormField
                     label="Layanan"
                     htmlFor="appointment-service"
-                      required
-                    >
+                    required
+                  >
                     <Select id="appointment-service" name="serviceId" required>
                       {services.map((service) => (
                         <option key={service.id} value={service.id}>
@@ -393,10 +395,10 @@ export default async function CustomerPage({
                         {appointment.pet.name} ·{" "}
                         {appointmentStatusLabels[appointment.status]}
                       </p>
-                      <p className="mt-2 text-sm text-foreground/65">
+                      <p className="mt-2 text-sm text-text-secondary">
                         {formatDateTime(appointment.scheduledAt)}
                       </p>
-                      <p className="mt-1 text-sm text-foreground/65">
+                      <p className="mt-1 text-sm text-text-secondary">
                         {appointment.services
                           .map(({ service }) => service.name)
                           .join(", ")}
@@ -418,18 +420,18 @@ export default async function CustomerPage({
                       <p className="font-semibold text-text-primary">
                         {record.pet.name} · {formatDate(record.createdAt)}
                       </p>
-                      <p className="mt-3 text-sm text-foreground/75">
+                      <p className="mt-3 text-sm text-text-secondary">
                         Keluhan: {record.chiefComplaint}
                       </p>
                       {record.examination && (
-                        <p className="mt-2 text-sm text-foreground/75">
+                        <p className="mt-2 text-sm text-text-secondary">
                           Pemeriksaan: {record.examination}
                         </p>
                       )}
                       {record.diagnoses.map((diagnosis) => (
                         <p
                           key={diagnosis.id}
-                          className="mt-2 text-sm text-foreground/75"
+                          className="mt-2 text-sm text-text-secondary"
                         >
                           Diagnosis: {diagnosis.description}
                         </p>
@@ -437,7 +439,7 @@ export default async function CustomerPage({
                       {record.treatments.map((treatment) => (
                         <p
                           key={treatment.id}
-                          className="mt-2 text-sm text-foreground/75"
+                          className="mt-2 text-sm text-text-secondary"
                         >
                           Tindakan: {treatment.description}
                         </p>
@@ -446,7 +448,7 @@ export default async function CustomerPage({
                         items.map((item) => (
                           <p
                             key={item.id}
-                            className="mt-2 text-sm text-foreground/75"
+                            className="mt-2 text-sm text-text-secondary"
                           >
                             Resep: {item.name} · {item.dosage} ·{" "}
                             {item.instructions}
@@ -470,11 +472,11 @@ export default async function CustomerPage({
                       <p className="font-semibold text-text-primary">
                         {record.pet.name} · {record.vaccine.name}
                       </p>
-                      <p className="mt-2 text-sm text-foreground/65">
+                      <p className="mt-2 text-sm text-text-secondary">
                         Diberikan {formatDate(record.administeredAt)}
                       </p>
                       {record.nextDueAt && (
-                        <p className="mt-1 text-sm text-foreground/65">
+                        <p className="mt-1 text-sm text-text-secondary">
                           Jadwal berikutnya {formatDate(record.nextDueAt)}
                         </p>
                       )}

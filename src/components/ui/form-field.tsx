@@ -37,17 +37,27 @@ export function FormField({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <label htmlFor={htmlFor} className="text-sm font-medium text-text-primary">
+      <label
+        htmlFor={htmlFor}
+        className="text-sm font-medium text-text-primary"
+      >
         {label}
         {required && <span className="ml-1 text-danger">*</span>}
       </label>
       {control}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="text-xs text-danger">
+        <p
+          id={`${htmlFor}-error`}
+          role="alert"
+          className="text-xs leading-5 text-danger"
+        >
           {error}
         </p>
       ) : helper ? (
-        <p id={`${htmlFor}-helper`} className="text-xs text-text-secondary">
+        <p
+          id={`${htmlFor}-helper`}
+          className="text-xs leading-5 text-text-secondary"
+        >
           {helper}
         </p>
       ) : null}

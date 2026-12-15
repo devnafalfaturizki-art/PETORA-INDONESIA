@@ -4,27 +4,39 @@
   --background: #f5f5f7;
   --foreground: #1d1d1f;
   --card: #ffffff;
-  --page: #ffffff;
+  --page: #f5f6f7;
   --secondary-bg: #f5f5f7;
   --text-primary: #1d1d1f;
   --text-secondary: #6e6e73;
   --text-tertiary: #86868b;
   --border: #d2d2d7;
   --border-subtle: #e8e8ed;
+  --primary: #173b32;
+  --primary-hover: #214f43;
+  --primary-active: #123229;
+  --primary-light: #e8efec;
   --blue: #0071e3;
   --blue-hover: #0077ed;
   --blue-active: #006edb;
   --blue-light: #e8f1fd;
   --blue-lighter: #f5f9ff;
+  --info: #0071e3;
   --success: #34c759;
   --warning: #ff9f0a;
   --danger: #ff3b30;
+  --forest: #173b32;
+  --sage: #a8b9a6;
+  --gold: #b9a477;
+  --muted: #6e6e73;
+  --paper: #ffffff;
   --radius-card: 12px;
   --radius-input: 10px;
   --radius-badge: 999px;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+  --font-sans:
+    var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Inter", sans-serif;
 }
 
 @theme inline {
@@ -38,14 +50,24 @@
   --color-text-tertiary: var(--text-tertiary);
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-light: var(--primary-light);
   --color-blue: var(--blue);
   --color-blue-hover: var(--blue-hover);
   --color-blue-active: var(--blue-active);
   --color-blue-light: var(--blue-light);
   --color-blue-lighter: var(--blue-lighter);
+  --color-info: var(--info);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-forest: var(--forest);
+  --color-sage: var(--sage);
+  --color-gold: var(--gold);
+  --color-muted: var(--muted);
+  --color-paper: var(--paper);
   --font-sans: var(--font-sans);
 }
 
@@ -59,6 +81,8 @@ body {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 button,
@@ -78,6 +102,17 @@ textarea::placeholder {
 }
 
 ::selection {
-  background: var(--blue-light);
-  color: var(--blue);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

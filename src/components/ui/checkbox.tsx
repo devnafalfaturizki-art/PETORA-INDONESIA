@@ -9,7 +9,7 @@ export function Checkbox({
     <input
       type="checkbox"
       className={cn(
-        "size-5 shrink-0 rounded border-forest/30 text-text-primary accent-forest focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2",
+        "size-5 shrink-0 rounded border-primary/30 text-primary accent-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
         className,
       )}
       {...props}

@@ -14,12 +14,14 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="text-sm font-semibold text-text-secondary">{eyebrow}</p>
-        <h2 className="mt-2 text-[28px] font-semibold leading-[34px] tracking-tight text-text-primary">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+          {eyebrow}
+        </p>
+        <h2 className="mt-3 text-3xl font-semibold leading-[38px] tracking-tight text-text-primary">
           {title}
         </h2>
         {description && (
-          <p className="mt-3 max-w-2xl text-[15px] leading-[22px] text-text-secondary">
+          <p className="mt-3 max-w-2xl text-base leading-7 text-text-secondary">
             {description}
           </p>
         )}

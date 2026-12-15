@@ -16,16 +16,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center rounded-[12px] border border-dashed border-border bg-white px-6 py-10 text-center",
+        "flex flex-col items-center rounded-2xl border border-dashed border-border bg-white px-6 py-10 text-center",
         className,
       )}
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-blue-lighter text-blue">
+      <div className="flex size-11 items-center justify-center rounded-full bg-primary-light text-primary">
         <Inbox aria-hidden="true" className="size-5" />
       </div>
       <p className="mt-4 font-semibold text-text-primary">{title}</p>
       {description && (
-        <p className="mt-2 max-w-md text-sm text-text-secondary">{description}</p>
+        <p className="mt-2 max-w-md text-sm text-text-secondary">
+          {description}
+        </p>
       )}
       {action && <div className="mt-5">{action}</div>}
     </div>

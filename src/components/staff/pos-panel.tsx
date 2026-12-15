@@ -62,7 +62,7 @@ export async function StaffPosPanel({
       <Card>
         <h3 className="text-xl font-semibold text-text-primary">POS</h3>
         {products.length === 0 ? (
-          <p className="mt-3 text-sm text-foreground/65">
+          <p className="mt-3 text-sm text-text-secondary">
             Belum ada produk dengan stok tersedia.
           </p>
         ) : (
@@ -127,7 +127,7 @@ export async function StaffPosPanel({
                 <p className="font-semibold text-text-primary">
                   {sale.reference} · {sale.status}
                 </p>
-                <p className="mt-2 text-sm text-foreground/65">
+                <p className="mt-2 text-sm text-text-secondary">
                   Total Rp{sale.total.toString()} ·{" "}
                   {sale.items
                     .map((item) => `${item.product.name} x${item.quantity}`)

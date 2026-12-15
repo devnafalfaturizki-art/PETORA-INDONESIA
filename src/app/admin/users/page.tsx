@@ -91,7 +91,9 @@ export default async function UsersPage({
 
         <section className="mt-8 grid gap-8 lg:grid-cols-2">
           <Card>
-            <h3 className="text-xl font-semibold text-text-primary">Buat akun</h3>
+            <h3 className="text-xl font-semibold text-text-primary">
+              Buat akun
+            </h3>
             <form
               action={createUserAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
@@ -137,7 +139,9 @@ export default async function UsersPage({
           </Card>
 
           <Card>
-            <h3 className="text-xl font-semibold text-text-primary">Buat role</h3>
+            <h3 className="text-xl font-semibold text-text-primary">
+              Buat role
+            </h3>
             <form
               action={createRoleAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
@@ -175,7 +179,9 @@ export default async function UsersPage({
         </section>
 
         <section className="mt-8">
-          <h3 className="text-xl font-semibold text-text-primary">Daftar akun</h3>
+          <h3 className="text-xl font-semibold text-text-primary">
+            Daftar akun
+          </h3>
           {users.length === 0 ? (
             <EmptyState
               className="mt-4"
@@ -189,7 +195,7 @@ export default async function UsersPage({
                   <p className="font-semibold text-text-primary">
                     {user.name} · {user.active ? "Aktif" : "Nonaktif"}
                   </p>
-                  <p className="mt-1 text-sm text-foreground/65">
+                  <p className="mt-1 text-sm text-text-secondary">
                     {user.email}
                   </p>
                   <details className="mt-4">
@@ -279,12 +285,14 @@ export default async function UsersPage({
         </section>
 
         <section className="mt-8">
-          <h3 className="text-xl font-semibold text-text-primary">Daftar role</h3>
+          <h3 className="text-xl font-semibold text-text-primary">
+            Daftar role
+          </h3>
           <div className="mt-4 grid gap-4">
             {roles.map((role) => (
               <Card key={role.id}>
                 <p className="font-semibold text-text-primary">{role.name}</p>
-                <p className="mt-2 text-sm text-foreground/65">
+                <p className="mt-2 text-sm text-text-secondary">
                   {role.permissions
                     .map((item) => item.permission.code)
                     .join(", ") || "Tanpa permission"}

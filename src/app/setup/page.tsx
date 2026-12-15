@@ -1,9 +1,9 @@
 import { setupAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert } from "@/components/ui/alert";
+import { AuthShell } from "@/components/layout/auth-shell";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 
@@ -45,29 +45,25 @@ export default async function SetupPage({
   const error = params.error ? errors[params.error] : undefined;
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
-      <Card className="w-full max-w-xl">
-        <p className="text-sm font-semibold text-muted">Installation Wizard</p>
-        <h1 className="mt-2 text-3xl font-semibold text-text-primary">
-          Konfigurasi instalasi pertama
-        </h1>
-        <p className="mt-3 text-sm text-foreground/65">
-          Membuat akun OWNER pertama dan profil bisnis. Setup hanya dapat
-          dijalankan sekali.
-        </p>
-        <ol className="mt-6 grid gap-2 text-sm text-foreground/65 sm:grid-cols-4">
+    <AuthShell
+      eyebrow="Installation Wizard"
+      title="Konfigurasi instalasi pertama"
+      description="Membuat akun OWNER pertama dan profil bisnis. Setup hanya dapat dijalankan sekali."
+    >
+      <div>
+        <ol className="mt-6 grid gap-2 text-sm text-text-secondary sm:grid-cols-4">
           <li>1. Persyaratan</li>
           <li>2. Database</li>
           <li>3. Owner & bisnis</li>
           <li>4. Modul & selesai</li>
         </ol>
-        <div className="mt-6 rounded-xl border bg-background p-4 text-sm">
+        <div className="mt-6 rounded-2xl border border-border-subtle bg-secondary-bg p-5 text-sm">
           <p className="font-semibold text-text-primary">
             {databaseAvailable
               ? "Database tersedia"
               : "Database tidak tersedia"}
           </p>
-          <p className="mt-1 text-foreground/65">
+          <p className="mt-1 text-text-secondary">
             {databaseAvailable
               ? "Koneksi PostgreSQL berhasil diverifikasi."
               : "Perbaiki DATABASE_URL dan jalankan migration sebelum setup."}
@@ -126,7 +122,7 @@ export default async function SetupPage({
               ].map(([value, label]) => (
                 <label
                   key={value}
-                  className="flex items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm"
+                  className="flex items-center gap-3 rounded-xl border border-border-subtle bg-white px-4 py-3 text-sm transition-colors hover:bg-secondary-bg"
                 >
                   <input
                     name="modules"
@@ -144,7 +140,7 @@ export default async function SetupPage({
             Selesaikan setup
           </Button>
         </form>
-      </Card>
-    </main>
+      </div>
+    </AuthShell>
   );
 }

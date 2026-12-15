@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { loginAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert } from "@/components/ui/alert";
+import { AuthShell } from "@/components/layout/auth-shell";
 
 export const instant = false;
 
@@ -26,10 +26,12 @@ export default async function LoginPage({
   const error = params.error ? errors[params.error] : undefined;
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
-      <Card className="w-full max-w-md">
-        <p className="text-sm font-semibold text-muted">PETORA</p>
-        <h1 className="mt-2 text-3xl font-semibold text-text-primary">Masuk</h1>
+    <AuthShell
+      eyebrow="PETORA INDONESIA"
+      title="Masuk"
+      description="Gunakan akun yang telah dibuat owner untuk mengakses portal sesuai peran."
+    >
+      <div>
         {error && (
           <Alert variant="danger" className="mt-4">
             {error}
@@ -62,7 +64,7 @@ export default async function LoginPage({
         >
           Konfigurasi instalasi pertama
         </Link>
-      </Card>
-    </main>
+      </div>
+    </AuthShell>
   );
 }

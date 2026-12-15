@@ -22,7 +22,7 @@ export function Badge({
               ? "bg-danger/10 text-danger"
               : variant === "info"
                 ? "bg-info/10 text-info"
-                : "bg-blue-light text-text-primary",
+                : "bg-primary-light text-primary",
         className,
       )}
       {...props}

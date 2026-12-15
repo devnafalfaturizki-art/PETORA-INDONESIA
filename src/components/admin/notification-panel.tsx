@@ -20,7 +20,7 @@ export async function NotificationPanel() {
         Kirim notifikasi pelanggan
       </h3>
       {customers.length === 0 ? (
-        <p className="mt-3 text-sm text-foreground/65">Belum ada pelanggan.</p>
+        <p className="mt-3 text-sm text-text-secondary">Belum ada pelanggan.</p>
       ) : (
         <form
           action={createNotificationAction}

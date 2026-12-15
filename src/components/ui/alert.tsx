@@ -25,7 +25,7 @@ export function Alert({
     <div
       role={variant === "danger" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm",
+        "flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm",
         variant === "success"
           ? "border-success/20 bg-success/10 text-success"
           : variant === "warning"
