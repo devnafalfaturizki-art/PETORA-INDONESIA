@@ -181,10 +181,14 @@ export async function createCustomerOrderAction(formData: FormData) {
     PERMISSIONS.CUSTOMER_PORTAL,
     "petshop",
   );
+  const customer = await prisma.customerProfile.findUnique({
+    where: { userId: session.userId },
+    select: { id: true },
+  });
   try {
     await prisma.$transaction(async (tx) => {
       const actor: SessionActor = { userId: session.userId, role: "CUSTOMER" };
-      await createSaleTransaction(tx, actor, formData);
+      await createSaleTransaction(tx, actor, formData, customer?.id);
     });
   } catch (error) {
     if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {

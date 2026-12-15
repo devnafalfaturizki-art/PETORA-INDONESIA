@@ -81,6 +81,7 @@ export async function createSaleTransaction(
   tx: TransactionClient,
   actor: SessionActor,
   formData: FormData,
+  customerProfileId?: string,
 ) {
   const parsed = parseSaleForm(formData);
 
@@ -154,6 +155,7 @@ export async function createSaleTransaction(
       discount: parsed.discount,
       tax: parsed.tax,
       total,
+      customerProfileId,
     },
   });
 
