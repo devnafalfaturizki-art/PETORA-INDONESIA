@@ -16,11 +16,15 @@ export function isValidIp(value: string): boolean {
  * X-Forwarded-For are trusted; otherwise the request is treated as
  * coming from an untrusted source ("unknown").
  */
-export function parseClientIp(value: string | null): string | null {
+export function parseClientIp(value: string | null, trustedHops?: number): string | null {
   if (!value) return null;
-  const first = value.split(",")[0]?.trim();
-  if (!first || !isValidIp(first)) return null;
-  return first;
+  const parts = value.split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+  const hops = trustedHops ?? Number(process.env.TRUSTED_PROXY_HOPS ?? 1);
+  const idx = Math.max(0, parts.length - hops);
+  const candidate = parts[idx] ?? parts[parts.length - 1];
+  if (!candidate || !isValidIp(candidate)) return null;
+  return candidate;
 }
 
 export async function consumeRateLimit(

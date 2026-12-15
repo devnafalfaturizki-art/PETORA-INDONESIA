@@ -80,6 +80,10 @@ export async function loginAction(formData: FormData) {
   if (limitResult.limited) {
     redirect("/login?error=rate-limited");
   }
+  const emailLimit = await loginAttempts.check(`email:${parsed.data.email.toLowerCase()}`);
+  if (emailLimit.limited) {
+    redirect("/login?error=rate-limited");
+  }
 
   let user: UserWithRoles | null;
   try {
