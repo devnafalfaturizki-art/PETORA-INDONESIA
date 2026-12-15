@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/require-permission";
+import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   canTransitionGrooming,
@@ -46,7 +46,10 @@ const inpatientStatusSchema = z.object({
 });
 
 export async function createGroomingAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.GROOMING_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.GROOMING_MANAGE,
+    "grooming",
+  );
   const parsed = groomingSchema.safeParse({
     petId: formData.get("petId"),
     serviceName: formData.get("serviceName"),
@@ -91,7 +94,10 @@ export async function createGroomingAction(formData: FormData) {
 }
 
 export async function updateGroomingStatusAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.GROOMING_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.GROOMING_MANAGE,
+    "grooming",
+  );
   const parsed = statusSchema.safeParse({
     id: formData.get("id"),
     status: formData.get("status"),
@@ -147,7 +153,10 @@ export async function updateGroomingStatusAction(formData: FormData) {
 }
 
 export async function createInpatientAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INPATIENT_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INPATIENT_MANAGE,
+    "inpatient",
+  );
   const parsed = inpatientSchema.safeParse({
     petId: formData.get("petId"),
     kennel: formData.get("kennel"),
@@ -190,7 +199,10 @@ export async function createInpatientAction(formData: FormData) {
 }
 
 export async function updateInpatientAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INPATIENT_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INPATIENT_MANAGE,
+    "inpatient",
+  );
   const parsed = inpatientStatusSchema.safeParse({
     id: formData.get("id"),
     status: formData.get("status"),

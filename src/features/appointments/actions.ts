@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/require-permission";
+import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { canTransitionAppointment } from "@/features/appointments/state";
 import {
@@ -37,7 +37,10 @@ const statusSchema = z.object({
 });
 
 export async function createAppointmentAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.CUSTOMER_PORTAL,
+    "clinic",
+  );
 
   const parsed = appointmentSchema.safeParse({
     petId: formData.get("petId"),
@@ -130,7 +133,10 @@ export async function createAppointmentAction(formData: FormData) {
 }
 
 export async function updateAppointmentStatusAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.APPOINTMENTS_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.APPOINTMENTS_MANAGE,
+    "clinic",
+  );
 
   const parsed = statusSchema.safeParse({
     appointmentId: formData.get("appointmentId"),
@@ -211,7 +217,10 @@ const rescheduleSchema = z.object({
 });
 
 export async function assignAppointmentDoctorAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.APPOINTMENTS_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.APPOINTMENTS_MANAGE,
+    "clinic",
+  );
   const parsed = assignSchema.safeParse({
     appointmentId: formData.get("appointmentId"),
     veterinarianProfileId: formData.get("veterinarianProfileId"),
@@ -225,7 +234,10 @@ export async function assignAppointmentDoctorAction(formData: FormData) {
         include: { services: { include: { service: true } } },
       });
       if (!appointment) throw new Error("APPOINTMENT_NOT_FOUND");
-      if (appointment.status !== "REQUESTED" && appointment.status !== "CONFIRMED") {
+      if (
+        appointment.status !== "REQUESTED" &&
+        appointment.status !== "CONFIRMED"
+      ) {
         throw new Error("APPOINTMENT_NOT_ASSIGNABLE");
       }
       const vet = await tx.veterinarianProfile.findUnique({
@@ -234,7 +246,9 @@ export async function assignAppointmentDoctorAction(formData: FormData) {
       });
       if (!vet || !vet.active) throw new Error("VETERINARIAN_NOT_FOUND");
       const start = appointment.scheduledAt;
-      const end = new Date(start.getTime() + appointmentDurationMinutes(appointment) * 60_000);
+      const end = new Date(
+        start.getTime() + appointmentDurationMinutes(appointment) * 60_000,
+      );
       const conflict = await findDoctorConflictWithTx(
         tx,
         vet.id,
@@ -280,7 +294,10 @@ export async function assignAppointmentDoctorAction(formData: FormData) {
 }
 
 export async function unassignAppointmentDoctorAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.APPOINTMENTS_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.APPOINTMENTS_MANAGE,
+    "clinic",
+  );
   const parsed = unassignSchema.safeParse({
     appointmentId: formData.get("appointmentId"),
   });
@@ -295,7 +312,10 @@ export async function unassignAppointmentDoctorAction(formData: FormData) {
       if (!appointment || !appointment.veterinarianProfileId) {
         throw new Error("APPOINTMENT_NOT_ASSIGNABLE");
       }
-      if (appointment.status !== "REQUESTED" && appointment.status !== "CONFIRMED") {
+      if (
+        appointment.status !== "REQUESTED" &&
+        appointment.status !== "CONFIRMED"
+      ) {
         throw new Error("APPOINTMENT_NOT_ASSIGNABLE");
       }
       await tx.appointment.update({
@@ -311,7 +331,10 @@ export async function unassignAppointmentDoctorAction(formData: FormData) {
       });
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "APPOINTMENT_NOT_ASSIGNABLE") {
+    if (
+      error instanceof Error &&
+      error.message === "APPOINTMENT_NOT_ASSIGNABLE"
+    ) {
       redirect("/staff?appointmentError=invalid");
     }
     console.error("Appointment unassign failed", {
@@ -323,7 +346,10 @@ export async function unassignAppointmentDoctorAction(formData: FormData) {
 }
 
 export async function rescheduleAppointmentAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.APPOINTMENTS_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.APPOINTMENTS_MANAGE,
+    "clinic",
+  );
   const parsed = rescheduleSchema.safeParse({
     appointmentId: formData.get("appointmentId"),
     scheduledAt: formData.get("scheduledAt"),
@@ -341,7 +367,9 @@ export async function rescheduleAppointmentAction(formData: FormData) {
       });
       if (!appointment) throw new Error("APPOINTMENT_NOT_FOUND");
       const start = parsed.data.scheduledAt;
-      const end = new Date(start.getTime() + appointmentDurationMinutes(appointment) * 60_000);
+      const end = new Date(
+        start.getTime() + appointmentDurationMinutes(appointment) * 60_000,
+      );
       if (appointment.veterinarianProfileId) {
         const conflict = await findDoctorConflictWithTx(
           tx,

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/require-permission";
+import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 
 const categorySchema = z.object({
@@ -33,7 +33,10 @@ const stockInSchema = z.object({
 });
 
 export async function createCategoryAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
   const parsed = categorySchema.safeParse({ name: formData.get("name") });
   if (!parsed.success) redirect("/admin?inventoryError=invalid");
 
@@ -56,7 +59,10 @@ export async function createCategoryAction(formData: FormData) {
 }
 
 export async function createSupplierAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
   const parsed = supplierSchema.safeParse({
     name: formData.get("name"),
     phone: formData.get("phone") || undefined,
@@ -84,7 +90,10 @@ export async function createSupplierAction(formData: FormData) {
 }
 
 export async function createProductAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
   const parsed = productSchema.safeParse({
     categoryId: formData.get("categoryId"),
     sku: formData.get("sku"),
@@ -142,7 +151,10 @@ export async function createProductAction(formData: FormData) {
 }
 
 export async function stockInAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
   const parsed = stockInSchema.safeParse({
     productId: formData.get("productId"),
     quantity: formData.get("quantity"),
@@ -187,7 +199,10 @@ export async function stockInAction(formData: FormData) {
 
 const stockAdjustmentSchema = z.object({
   productId: z.string().cuid(),
-  quantity: z.coerce.number().int().refine((n) => n !== 0, { message: "quantity cannot be zero" }),
+  quantity: z.coerce
+    .number()
+    .int()
+    .refine((n) => n !== 0, { message: "quantity cannot be zero" }),
   reason: z.string().trim().min(1).max(500),
 });
 
@@ -204,7 +219,10 @@ const productUpdateSchema = z.object({
 });
 
 export async function stockAdjustmentAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
   const parsed = stockAdjustmentSchema.safeParse({
     productId: formData.get("productId"),
     quantity: formData.get("quantity"),
@@ -262,7 +280,10 @@ export async function stockAdjustmentAction(formData: FormData) {
 }
 
 export async function updateProductAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
   const parsed = productUpdateSchema.safeParse({
     productId: formData.get("productId"),
     name: formData.get("name") || undefined,
@@ -272,7 +293,12 @@ export async function updateProductAction(formData: FormData) {
     stockQuantity: formData.get("stockQuantity") || undefined,
     minimumStock: formData.get("minimumStock") || undefined,
     categoryId: formData.get("categoryId") || undefined,
-    active: formData.get("active") === "true" ? true : formData.get("active") === "false" ? false : undefined,
+    active:
+      formData.get("active") === "true"
+        ? true
+        : formData.get("active") === "false"
+          ? false
+          : undefined,
   });
   if (!parsed.success) redirect("/admin?inventoryError=invalid");
 
@@ -292,13 +318,27 @@ export async function updateProductAction(formData: FormData) {
         where: { id: product.id },
         data: {
           ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
-          ...(parsed.data.description !== undefined ? { description: parsed.data.description } : {}),
-          ...(parsed.data.salePrice !== undefined ? { salePrice: parsed.data.salePrice } : {}),
-          ...(parsed.data.purchasePrice !== undefined ? { purchasePrice: parsed.data.purchasePrice } : {}),
-          ...(parsed.data.stockQuantity !== undefined ? { stockQuantity: parsed.data.stockQuantity } : {}),
-          ...(parsed.data.minimumStock !== undefined ? { minimumStock: parsed.data.minimumStock } : {}),
-          ...(parsed.data.categoryId !== undefined ? { categoryId: parsed.data.categoryId } : {}),
-          ...(parsed.data.active !== undefined ? { active: parsed.data.active } : {}),
+          ...(parsed.data.description !== undefined
+            ? { description: parsed.data.description }
+            : {}),
+          ...(parsed.data.salePrice !== undefined
+            ? { salePrice: parsed.data.salePrice }
+            : {}),
+          ...(parsed.data.purchasePrice !== undefined
+            ? { purchasePrice: parsed.data.purchasePrice }
+            : {}),
+          ...(parsed.data.stockQuantity !== undefined
+            ? { stockQuantity: parsed.data.stockQuantity }
+            : {}),
+          ...(parsed.data.minimumStock !== undefined
+            ? { minimumStock: parsed.data.minimumStock }
+            : {}),
+          ...(parsed.data.categoryId !== undefined
+            ? { categoryId: parsed.data.categoryId }
+            : {}),
+          ...(parsed.data.active !== undefined
+            ? { active: parsed.data.active }
+            : {}),
         },
       });
       await tx.auditLog.create({
@@ -310,7 +350,11 @@ export async function updateProductAction(formData: FormData) {
       });
     });
   } catch (error) {
-    if (error instanceof Error && (error.message === "PRODUCT_NOT_FOUND" || error.message === "CATEGORY_NOT_FOUND")) {
+    if (
+      error instanceof Error &&
+      (error.message === "PRODUCT_NOT_FOUND" ||
+        error.message === "CATEGORY_NOT_FOUND")
+    ) {
       redirect("/admin?inventoryError=invalid");
     }
     console.error("Product update failed", {
@@ -322,7 +366,10 @@ export async function updateProductAction(formData: FormData) {
 }
 
 export async function archiveProductAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
   const parsed = z.object({ productId: z.string().cuid() }).safeParse({
     productId: formData.get("productId"),
   });

@@ -9,6 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.mjs",
+    "test:e2e": "playwright test",
     "test:coverage": "vitest run --coverage",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -20,6 +22,7 @@
     "docker:prod:down": "docker compose -f docker-compose.prod.yml down",
     "qa:restore": "scripts/qa-restore.sh",
     "qa:update": "scripts/qa-update.sh",
+    "qa:e2e": "scripts/qa-e2e.sh",
     "qa:all": "scripts/qa-restore.sh && scripts/qa-update.sh",
     "release:check": "scripts/validate-release.sh"
   },
@@ -38,6 +41,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",

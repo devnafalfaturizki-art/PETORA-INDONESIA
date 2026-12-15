@@ -1,7 +1,7 @@
-# Production Readiness — 13 Desember 2026
+# Production Readiness — 15 Desember 2026
 
-Status: **belum siap produksi** pada beberapa titik karena penverifikasian
-database/E2E/Docker tidak dapat dijalankan di environment ini.
+Status: **belum siap produksi** pada beberapa titik karena E2E, Docker
+image build, dan backup/restore drill belum dapat dijalankan penuh.
 
 ## Yang sudah berfungsi (berdasarkan kode)
 
@@ -28,8 +28,8 @@ database/E2E/Docker tidak dapat dijalankan di environment ini.
 
 ## Known limitations
 
-- Tidak ada database integration test yang berjalan (PostgreSQL tidak
-  tersedia di environment pengujian ini).
+- Database integration test rate limit tersedia melalui
+  `npm run test:integration`; PostgreSQL lokal diperlukan.
 - Scheduler reminder: sweep idempotent untuk vaccination (nextDueAt
   jatuh tempo) dan appointment (REQUESTED/CONFIRMED dalam 24 jam);
   follow-up reminder belum ada.
@@ -37,7 +37,11 @@ database/E2E/Docker tidak dapat dijalankan di environment ini.
   `STORAGE_DIR`, metadata `PetAttachment`, akses via
   `/api/attachments/[id]` dengan pemeriksaan kepemilikan.
 - Module registry (`src/lib/modules.ts`) dengan `isModuleEnabled` dan
-  `requireModule` diberikan; gating route/server action penuh masih perlu.
+  `requireModule`; aksi server dan kontrol UI clinic, petshop, grooming,
+  serta inpatient telah diberi gate modul.
+- Gate permission + modul dipusatkan melalui
+  `requirePermissionForModule`; portal mengambil setting modul sekali
+  per request melalui `getEnabledModules`.
 - BusinessProfile kini menyimpan email, operating hours, dan invoice
   settings (migrasi `20261212120000_business_profile_fields`) dengan
   aksi `updateBusinessProfileAction`.
@@ -48,7 +52,6 @@ database/E2E/Docker tidak dapat dijalankan di environment ini.
 
 ## Remaining risks
 
-- Race pada rate limit concurrent requests (implementasi
-  increment-per-request belum transaksional penuh).
-- Perubahan skema memerlukan database PostgreSQL untuk uji `migrate`.
+- Database integration tersedia untuk rate limit; suite integration
+  domain lain belum tersedia.
 - Tidak ada test end-to-end untuk alur POS → pembayaran → refund.

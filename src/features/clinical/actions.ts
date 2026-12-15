@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/require-permission";
+import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 
 const medicalRecordSchema = z
@@ -34,7 +34,10 @@ const medicalRecordSchema = z
   });
 
 export async function createMedicalRecordAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.CLINICAL_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.CLINICAL_MANAGE,
+    "clinic",
+  );
 
   const parsed = medicalRecordSchema.safeParse({
     appointmentId: formData.get("appointmentId"),

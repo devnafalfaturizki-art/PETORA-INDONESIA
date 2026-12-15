@@ -14,6 +14,7 @@ import { createVaccinationRecordAction } from "@/features/vaccinations/actions";
 import { OperationsPanel } from "@/components/staff/operations-panel";
 import { StaffPosPanel } from "@/components/staff/pos-panel";
 import { formatDateTime } from "@/lib/date";
+import { getEnabledModules } from "@/lib/modules";
 
 export const instant = false;
 
@@ -35,6 +36,27 @@ const errors: Record<string, string> = {
   veterinarian: "Profil dokter belum tersedia.",
   forbidden: "Akun tidak memiliki akses ke data tersebut.",
 };
+
+function StaffModuleDisabled({
+  permissions,
+  moduleName,
+}: {
+  permissions: string[];
+  moduleName: string;
+}) {
+  return (
+    <PortalShell role="STAFF" permissions={permissions}>
+      <Card>
+        <p className="font-semibold text-forest">
+          Modul {moduleName} tidak aktif
+        </p>
+        <p className="mt-2 text-sm text-foreground/65">
+          Hubungi owner untuk mengaktifkan modul ini.
+        </p>
+      </Card>
+    </PortalShell>
+  );
+}
 
 export default async function StaffPage({
   searchParams,
@@ -58,8 +80,17 @@ export default async function StaffPage({
   if (!session) redirect("/login");
 
   const params = await searchParams;
+  const enabledModules = await getEnabledModules();
 
   if (session.role === "PETSHOP_STAFF") {
+    if (!enabledModules.has("petshop")) {
+      return (
+        <StaffModuleDisabled
+          permissions={session.permissions}
+          moduleName="petshop"
+        />
+      );
+    }
     return (
       <PortalShell role="STAFF" permissions={session.permissions}>
         <section>
@@ -78,6 +109,14 @@ export default async function StaffPage({
   }
 
   if (session.role === "GROOMER") {
+    if (!enabledModules.has("grooming")) {
+      return (
+        <StaffModuleDisabled
+          permissions={session.permissions}
+          moduleName="grooming"
+        />
+      );
+    }
     return (
       <PortalShell role="STAFF" permissions={session.permissions}>
         <section>
@@ -110,6 +149,31 @@ export default async function StaffPage({
 
   if (session.role !== "VETERINARIAN" && session.role !== "RECEPTIONIST") {
     redirect("/login?error=forbidden");
+  }
+
+  const clinicEnabled = enabledModules.has("clinic");
+  const inpatientEnabled =
+    session.role === "VETERINARIAN" && enabledModules.has("inpatient");
+  if (!clinicEnabled && !inpatientEnabled) {
+    return (
+      <StaffModuleDisabled
+        permissions={session.permissions}
+        moduleName="klinik"
+      />
+    );
+  }
+  if (!clinicEnabled) {
+    return (
+      <PortalShell role="STAFF" permissions={session.permissions}>
+        <section>
+          <p className="text-sm font-semibold text-forest/60">Rawat inap</p>
+          <h2 className="mt-2 text-3xl font-semibold text-forest">
+            Monitoring pasien
+          </h2>
+          <OperationsPanel role="VETERINARIAN" />
+        </section>
+      </PortalShell>
+    );
   }
 
   const veterinarian =
@@ -202,15 +266,23 @@ export default async function StaffPage({
               {unassignedAppointments.map((appointment) => (
                 <Card key={appointment.id}>
                   <p className="font-semibold text-forest">
-                    {appointment.pet.name} · {formatDateTime(appointment.scheduledAt)}
+                    {appointment.pet.name} ·{" "}
+                    {formatDateTime(appointment.scheduledAt)}
                   </p>
                   <p className="mt-1 text-sm text-foreground/65">
                     {appointment.services
                       .map(({ service }) => service.name)
                       .join(", ")}
                   </p>
-                  <form action={assignAppointmentDoctorAction} className="mt-4 flex flex-wrap items-end gap-3">
-                    <input type="hidden" name="appointmentId" value={appointment.id} />
+                  <form
+                    action={assignAppointmentDoctorAction}
+                    className="mt-4 flex flex-wrap items-end gap-3"
+                  >
+                    <input
+                      type="hidden"
+                      name="appointmentId"
+                      value={appointment.id}
+                    />
                     <label className="text-sm font-medium text-forest">
                       Dokter
                       <select
@@ -484,7 +556,7 @@ export default async function StaffPage({
           </Card>
         )}
 
-        {session.role === "VETERINARIAN" && (
+        {session.role === "VETERINARIAN" && inpatientEnabled && (
           <OperationsPanel role={session.role} />
         )}
       </section>

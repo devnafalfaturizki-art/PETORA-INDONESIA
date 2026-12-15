@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/require-permission";
+import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   cancelSaleTransaction,
@@ -26,7 +26,10 @@ function getSalesRedirect(sessionRole: SalesRole) {
 }
 
 async function requireSalesRole() {
-  const session = await requirePermission(PERMISSIONS.SALES_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.SALES_MANAGE,
+    "petshop",
+  );
   switch (session.role) {
     case "OWNER":
     case "ADMIN":
@@ -58,7 +61,10 @@ export async function createSaleAction(formData: FormData) {
   }
   try {
     await prisma.$transaction(async (tx) => {
-      const actor: SessionActor = { userId: session.userId, role: session.role };
+      const actor: SessionActor = {
+        userId: session.userId,
+        role: session.role,
+      };
       await createSaleTransaction(tx, actor, formData);
     });
   } catch (error) {
@@ -86,7 +92,10 @@ export async function confirmPaymentAction(formData: FormData) {
   }
   try {
     await prisma.$transaction(async (tx) => {
-      const actor: SessionActor = { userId: session.userId, role: session.role };
+      const actor: SessionActor = {
+        userId: session.userId,
+        role: session.role,
+      };
       await confirmPaymentTransaction(tx, actor, idempotencyKey);
     });
   } catch (error) {
@@ -109,11 +118,14 @@ export async function refundSaleAction(formData: FormData) {
   }
   try {
     await prisma.$transaction(async (tx) => {
-      const actor: SessionActor = { userId: session.userId, role: session.role };
+      const actor: SessionActor = {
+        userId: session.userId,
+        role: session.role,
+      };
       await refundSaleTransaction(tx, actor, parsed.data.saleId);
     });
   } catch (error) {
-    if (error instanceof Error && (error.message === "SALE_NOT_REFUNDABLE")) {
+    if (error instanceof Error && error.message === "SALE_NOT_REFUNDABLE") {
       redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
     }
     console.error("Sale refund failed", {
@@ -132,11 +144,14 @@ export async function cancelSaleAction(formData: FormData) {
   }
   try {
     await prisma.$transaction(async (tx) => {
-      const actor: SessionActor = { userId: session.userId, role: session.role };
+      const actor: SessionActor = {
+        userId: session.userId,
+        role: session.role,
+      };
       await cancelSaleTransaction(tx, actor, parsed.data.saleId);
     });
   } catch (error) {
-    if (error instanceof Error && (error.message === "SALE_NOT_CANCELLABLE")) {
+    if (error instanceof Error && error.message === "SALE_NOT_CANCELLABLE") {
       redirect(`${getSalesRedirect(session.role)}?saleError=invalid`);
     }
     console.error("Sale cancellation failed", {
@@ -148,7 +163,7 @@ export async function cancelSaleAction(formData: FormData) {
 }
 
 export async function releaseExpiredReservationsAction() {
-  await requirePermission(PERMISSIONS.SALES_MANAGE);
+  await requirePermissionForModule(PERMISSIONS.SALES_MANAGE, "petshop");
   try {
     await prisma.$transaction(async (tx) => {
       await releaseExpiredReservations(tx);
@@ -162,7 +177,10 @@ export async function releaseExpiredReservationsAction() {
 }
 
 export async function createCustomerOrderAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.CUSTOMER_PORTAL,
+    "petshop",
+  );
   try {
     await prisma.$transaction(async (tx) => {
       const actor: SessionActor = { userId: session.userId, role: "CUSTOMER" };

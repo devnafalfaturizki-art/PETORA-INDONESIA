@@ -10,6 +10,7 @@ import { createAppointmentAction } from "@/features/appointments/actions";
 import { createCustomerOrderAction } from "@/features/sales/actions";
 import { markNotificationReadAction } from "@/features/notifications/actions";
 import { formatDate, formatDateTime } from "@/lib/date";
+import { getEnabledModules } from "@/lib/modules";
 
 export const instant = false;
 
@@ -50,6 +51,9 @@ export default async function CustomerPage({
   const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
 
   const params = await searchParams;
+  const enabledModules = await getEnabledModules();
+  const clinicEnabled = enabledModules.has("clinic");
+  const petshopEnabled = enabledModules.has("petshop");
   const [profile, services, products] = await Promise.all([
     prisma.customerProfile.findUnique({
       where: { userId: session.userId },
@@ -67,17 +71,22 @@ export default async function CustomerPage({
         },
       },
     }),
-    prisma.service.findMany({
+    clinicEnabled
+      ? prisma.service.findMany({
       where: { active: true },
       orderBy: { name: "asc" },
-    }),
-    prisma.product.findMany({
+        })
+      : Promise.resolve([]),
+    petshopEnabled
+      ? prisma.product.findMany({
       where: { active: true, stockQuantity: { gt: 0 } },
       include: { category: { select: { name: true } } },
       orderBy: { name: "asc" },
-    }),
+        })
+      : Promise.resolve([]),
   ]);
-  const [medicalRecords, vaccinationRecords] = profile
+  const [medicalRecords, vaccinationRecords] =
+    profile && clinicEnabled
     ? await Promise.all([
         prisma.medicalRecord.findMany({
           where: {
@@ -116,7 +125,8 @@ export default async function CustomerPage({
       })
     : [];
 
-  const orders = profile
+  const orders =
+    profile && petshopEnabled
     ? await prisma.sale.findMany({
         where: { customerProfileId: profile.id },
         include: {

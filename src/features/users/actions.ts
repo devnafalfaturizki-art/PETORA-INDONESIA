@@ -7,7 +7,10 @@ import type { Prisma } from "@prisma/client";
 import { revokeSessionsForUser } from "@/lib/auth/session";
 import { isSystemRole, canAssignRole } from "@/lib/role-guards";
 import { hashPassword } from "@/lib/auth/password";
-import { requirePermission } from "@/lib/auth/require-permission";
+import {
+  requirePermission,
+  requirePermissionForModule,
+} from "@/lib/auth/require-permission";
 import {
   ensureRolePermissions,
   PERMISSIONS,
@@ -104,7 +107,10 @@ async function assertNotLastActiveOwner(tx: Prisma.TransactionClient) {
 }
 
 export async function createVeterinarianAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.USERS_MANAGE,
+    "clinic",
+  );
 
   const parsed = veterinarianSchema.safeParse({
     name: formData.get("name"),
@@ -155,7 +161,10 @@ export async function createVeterinarianAction(formData: FormData) {
 }
 
 export async function createGroomerAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.USERS_MANAGE,
+    "grooming",
+  );
 
   const parsed = groomerSchema.safeParse({
     name: formData.get("name"),
@@ -230,7 +239,10 @@ export async function createUserAction(formData: FormData) {
       });
     });
   } catch (error) {
-    if (error instanceof Error && (error.message === "FORBIDDEN_ROLE" || error.message === "ROLE_NOT_FOUND")) {
+    if (
+      error instanceof Error &&
+      (error.message === "FORBIDDEN_ROLE" || error.message === "ROLE_NOT_FOUND")
+    ) {
       redirect("/admin/users?error=forbidden");
     }
     console.error("User creation failed", {
@@ -302,7 +314,10 @@ export async function updateUserAction(formData: FormData) {
     if (error instanceof Error && error.message === "LAST_ACTIVE_OWNER") {
       redirect("/admin/users?error=forbidden");
     }
-    if (error instanceof Error && (error.message === "FORBIDDEN_ROLE" || error.message === "ROLE_NOT_FOUND")) {
+    if (
+      error instanceof Error &&
+      (error.message === "FORBIDDEN_ROLE" || error.message === "ROLE_NOT_FOUND")
+    ) {
       redirect("/admin/users?error=forbidden");
     }
     console.error("User update failed", {

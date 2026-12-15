@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/require-permission";
+import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 
 const vaccineSchema = z.object({
@@ -31,7 +31,10 @@ const vaccinationRecordSchema = z
   );
 
 export async function createVaccineAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.SETTINGS_MANAGE,
+    "clinic",
+  );
 
   const parsed = vaccineSchema.safeParse({
     name: formData.get("name"),
@@ -64,7 +67,10 @@ export async function createVaccineAction(formData: FormData) {
 }
 
 export async function createVaccinationRecordAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.CLINICAL_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.CLINICAL_MANAGE,
+    "clinic",
+  );
 
   const parsed = vaccinationRecordSchema.safeParse({
     petId: formData.get("petId"),

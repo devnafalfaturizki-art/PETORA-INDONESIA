@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/require-permission";
+import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 
 const createSchema = z.object({
@@ -11,9 +11,15 @@ const createSchema = z.object({
 });
 
 function parsePurchaseOrderForm(formData: FormData) {
-  const productIds = formData.getAll("productId").filter((v) => typeof v === "string");
-  const quantityValues = formData.getAll("quantity").filter((v) => typeof v === "string");
-  const unitCostValues = formData.getAll("unitCost").filter((v) => typeof v === "string");
+  const productIds = formData
+    .getAll("productId")
+    .filter((v) => typeof v === "string");
+  const quantityValues = formData
+    .getAll("quantity")
+    .filter((v) => typeof v === "string");
+  const unitCostValues = formData
+    .getAll("unitCost")
+    .filter((v) => typeof v === "string");
   if (
     productIds.length === 0 ||
     productIds.length !== quantityValues.length ||
@@ -21,22 +27,39 @@ function parsePurchaseOrderForm(formData: FormData) {
   ) {
     throw new Error("INVALID_ITEMS");
   }
-  const items: Array<{ productId: string; quantity: number; unitCost: number }> = [];
+  const items: Array<{
+    productId: string;
+    quantity: number;
+    unitCost: number;
+  }> = [];
   for (let i = 0; i < productIds.length; i++) {
     const quantity = Number.parseInt(quantityValues[i] ?? "", 10);
     const unitCost = Number(unitCostValues[i] ?? "");
-    if (!Number.isInteger(quantity) || quantity <= 0 || !Number.isFinite(unitCost) || unitCost <= 0) {
+    if (
+      !Number.isInteger(quantity) ||
+      quantity <= 0 ||
+      !Number.isFinite(unitCost) ||
+      unitCost <= 0
+    ) {
       throw new Error("INVALID_ITEMS");
     }
     items.push({ productId: productIds[i], quantity, unitCost });
   }
   const supplierId = formData.get("supplierId");
-  return { supplierId: typeof supplierId === "string" ? supplierId : "", items };
+  return {
+    supplierId: typeof supplierId === "string" ? supplierId : "",
+    items,
+  };
 }
 
 export async function createPurchaseOrderAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
-  const parsed = createSchema.safeParse({ supplierId: formData.get("supplierId") });
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
+  const parsed = createSchema.safeParse({
+    supplierId: formData.get("supplierId"),
+  });
   if (!parsed.success) redirect("/admin?purchaseOrderError=invalid");
   let form;
   try {
@@ -84,7 +107,7 @@ export async function createPurchaseOrderAction(formData: FormData) {
       });
     });
   } catch (error) {
-    if (error instanceof Error && (error.message === "PRODUCT_NOT_FOUND")) {
+    if (error instanceof Error && error.message === "PRODUCT_NOT_FOUND") {
       redirect("/admin?purchaseOrderError=invalid");
     }
     console.error("Purchase order creation failed", {
@@ -98,8 +121,13 @@ export async function createPurchaseOrderAction(formData: FormData) {
 const receiveSchema = z.object({ purchaseOrderId: z.string().cuid() });
 
 export async function receivePurchaseOrderAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.INVENTORY_MANAGE);
-  const parsed = receiveSchema.safeParse({ purchaseOrderId: formData.get("purchaseOrderId") });
+  const session = await requirePermissionForModule(
+    PERMISSIONS.INVENTORY_MANAGE,
+    "petshop",
+  );
+  const parsed = receiveSchema.safeParse({
+    purchaseOrderId: formData.get("purchaseOrderId"),
+  });
   if (!parsed.success) redirect("/admin?purchaseOrderError=invalid");
 
   try {
@@ -116,7 +144,8 @@ export async function receivePurchaseOrderAction(formData: FormData) {
         where: { id: order.id, status: "ORDERED" },
         data: { status: "RECEIVED", receivedAt: new Date() },
       });
-      if (received.count !== 1) throw new Error("PURCHASE_ORDER_NOT_RECEIVABLE");
+      if (received.count !== 1)
+        throw new Error("PURCHASE_ORDER_NOT_RECEIVABLE");
       for (const item of order.items) {
         await tx.product.update({
           where: { id: item.productId },
@@ -141,7 +170,10 @@ export async function receivePurchaseOrderAction(formData: FormData) {
       });
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "PURCHASE_ORDER_NOT_RECEIVABLE") {
+    if (
+      error instanceof Error &&
+      error.message === "PURCHASE_ORDER_NOT_RECEIVABLE"
+    ) {
       redirect("/admin?purchaseOrderError=invalid");
     }
     console.error("Purchase order receive failed", {

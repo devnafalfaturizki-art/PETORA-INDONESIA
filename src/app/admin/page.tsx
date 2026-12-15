@@ -24,6 +24,7 @@ import { NotificationPanel } from "@/components/admin/notification-panel";
 import { DashboardSummary } from "@/components/admin/dashboard-summary";
 import { requirePermission } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
+import { getEnabledModules } from "@/lib/modules";
 
 export const instant = false;
 
@@ -74,6 +75,10 @@ export default async function AdminPage({
   const session = await requirePermission(PERMISSIONS.BUSINESS_MANAGE);
 
   const params = await searchParams;
+  const enabledModules = await getEnabledModules();
+  const clinicEnabled = enabledModules.has("clinic");
+  const petshopEnabled = enabledModules.has("petshop");
+  const groomingEnabled = enabledModules.has("grooming");
   const [
     customers,
     services,
@@ -93,39 +98,57 @@ export default async function AdminPage({
       orderBy: { createdAt: "desc" },
       take: 100,
     }),
-    prisma.service.findMany({ orderBy: { name: "asc" }, take: 100 }),
-    prisma.veterinarianProfile.findMany({
-      include: { user: { select: { name: true, email: true, active: true } } },
-      orderBy: { createdAt: "desc" },
-      take: 100,
-    }),
-    prisma.vaccine.findMany({ orderBy: { name: "asc" }, take: 100 }),
-    prisma.productCategory.findMany({
-      orderBy: { name: "asc" },
-      take: 100,
-    }),
-    prisma.product.findMany({
-      include: { category: { select: { name: true } } },
-      orderBy: { name: "asc" },
-      take: 100,
-    }),
-    prisma.sale.findMany({
-      include: {
-        items: { include: { product: { select: { name: true } } } },
-        payments: true,
-      },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    }),
-    prisma.supplier.findMany({ orderBy: { name: "asc" }, take: 100 }),
-    prisma.purchaseOrder.findMany({
-      include: {
-        supplier: { select: { name: true } },
-        items: { include: { product: { select: { name: true } } } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-    }),
+    clinicEnabled
+      ? prisma.service.findMany({ orderBy: { name: "asc" }, take: 100 })
+      : Promise.resolve([]),
+    clinicEnabled
+      ? prisma.veterinarianProfile.findMany({
+          include: {
+            user: { select: { name: true, email: true, active: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 100,
+        })
+      : Promise.resolve([]),
+    clinicEnabled
+      ? prisma.vaccine.findMany({ orderBy: { name: "asc" }, take: 100 })
+      : Promise.resolve([]),
+    petshopEnabled
+      ? prisma.productCategory.findMany({
+          orderBy: { name: "asc" },
+          take: 100,
+        })
+      : Promise.resolve([]),
+    petshopEnabled
+      ? prisma.product.findMany({
+          include: { category: { select: { name: true } } },
+          orderBy: { name: "asc" },
+          take: 100,
+        })
+      : Promise.resolve([]),
+    petshopEnabled
+      ? prisma.sale.findMany({
+          include: {
+            items: { include: { product: { select: { name: true } } } },
+            payments: true,
+          },
+          orderBy: { createdAt: "desc" },
+          take: 20,
+        })
+      : Promise.resolve([]),
+    petshopEnabled
+      ? prisma.supplier.findMany({ orderBy: { name: "asc" }, take: 100 })
+      : Promise.resolve([]),
+    petshopEnabled
+      ? prisma.purchaseOrder.findMany({
+          include: {
+            supplier: { select: { name: true } },
+            items: { include: { product: { select: { name: true } } } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 50,
+        })
+      : Promise.resolve([]),
   ]);
   const errorKey =
     params.customerError ??
@@ -314,6 +337,7 @@ export default async function AdminPage({
           )}
         </section>
 
+        {clinicEnabled && (
         <section className="mt-8 grid gap-8 lg:grid-cols-2">
           <Card>
             <h3 className="text-xl font-semibold text-forest">
@@ -402,7 +426,9 @@ export default async function AdminPage({
             </form>
           </Card>
         </section>
+        )}
 
+        {groomingEnabled && (
         <section className="mt-8">
           <Card>
             <h3 className="text-xl font-semibold text-forest">
@@ -443,7 +469,9 @@ export default async function AdminPage({
             </form>
           </Card>
         </section>
+        )}
 
+        {clinicEnabled && (
         <section className="mt-8">
           <Card>
             <h3 className="text-xl font-semibold text-forest">Tambah vaksin</h3>
@@ -470,7 +498,9 @@ export default async function AdminPage({
             </form>
           </Card>
         </section>
+        )}
 
+        {clinicEnabled && (
         <section className="mt-8 grid gap-8 lg:grid-cols-3">
           <Card>
             <h3 className="font-semibold text-forest">Layanan aktif</h3>
@@ -491,7 +521,9 @@ export default async function AdminPage({
             </p>
           </Card>
         </section>
+        )}
 
+        {petshopEnabled && (
         <section className="mt-8 grid gap-8 lg:grid-cols-2">
           <Card>
             <h3 className="text-xl font-semibold text-forest">
@@ -542,7 +574,9 @@ export default async function AdminPage({
             </form>
           </Card>
         </section>
+        )}
 
+        {petshopEnabled && (
         <section className="mt-8">
           <Card>
             <h3 className="text-xl font-semibold text-forest">Tambah produk</h3>
@@ -637,7 +671,9 @@ export default async function AdminPage({
             )}
           </Card>
         </section>
+        )}
 
+        {petshopEnabled && (
         <section className="mt-8 grid gap-8 lg:grid-cols-2">
           <Card>
             <h3 className="text-xl font-semibold text-forest">Tambah stok</h3>
@@ -729,7 +765,9 @@ export default async function AdminPage({
             )}
           </Card>
         </section>
+        )}
 
+        {petshopEnabled && (
         <section className="mt-8">
           <h3 className="text-xl font-semibold text-forest">
             Penjualan terbaru
@@ -764,7 +802,9 @@ export default async function AdminPage({
             </div>
           )}
         </section>
+        )}
 
+        {petshopEnabled && (
         <section className="mt-8">
           <Card>
             <h3 className="text-xl font-semibold text-forest">
@@ -832,8 +872,9 @@ export default async function AdminPage({
             )}
           </Card>
         </section>
+        )}
 
-        {purchaseOrders.length > 0 && (
+        {petshopEnabled && purchaseOrders.length > 0 && (
           <section className="mt-8">
             <h3 className="text-xl font-semibold text-forest">
               Purchase order

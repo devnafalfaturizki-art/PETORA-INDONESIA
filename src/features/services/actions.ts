@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/require-permission";
+import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 
 const serviceSchema = z.object({
@@ -14,7 +14,10 @@ const serviceSchema = z.object({
 });
 
 export async function createServiceAction(formData: FormData) {
-  const session = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const session = await requirePermissionForModule(
+    PERMISSIONS.SETTINGS_MANAGE,
+    "clinic",
+  );
 
   const parsed = serviceSchema.safeParse({
     name: formData.get("name"),

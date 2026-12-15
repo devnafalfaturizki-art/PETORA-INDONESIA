@@ -29,20 +29,28 @@ export async function consumeRateLimit(
   windowMs: number,
 ): Promise<RateLimitResult> {
   const now = Date.now();
-  let entry = await prisma.rateLimitEntry.findUnique({ where: { key } });
-  if (!entry || entry.resetAt.getTime() <= now) {
-    entry = await prisma.rateLimitEntry.create({
-      data: {
-        key,
-        count: 1,
-        resetAt: new Date(now + windowMs),
-      },
-    });
-  } else {
-    entry = await prisma.rateLimitEntry.update({
-      where: { key },
-      data: { count: { increment: 1 }, updatedAt: new Date() },
-    });
+  const resetAt = new Date(now + windowMs);
+  const currentTime = new Date(now);
+  const rows = await prisma.$queryRaw<Array<{ count: number; resetAt: Date }>>`
+    INSERT INTO "rate_limit_entries" ("key", "count", "resetAt", "updatedAt")
+    VALUES (${key}, 1, ${resetAt}, ${currentTime})
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE
+        WHEN "rate_limit_entries"."resetAt" <= ${currentTime}
+          THEN 1
+        ELSE "rate_limit_entries"."count" + 1
+      END,
+      "resetAt" = CASE
+        WHEN "rate_limit_entries"."resetAt" <= ${currentTime}
+          THEN ${resetAt}
+        ELSE "rate_limit_entries"."resetAt"
+      END,
+      "updatedAt" = ${currentTime}
+    RETURNING "count", "resetAt"
+  `;
+  const entry = rows[0];
+  if (!entry) {
+    throw new Error("RATE_LIMIT_ENTRY_NOT_CREATED");
   }
   if (entry.count > limit) {
     return {
@@ -59,7 +67,13 @@ export async function cleanupRateLimitEntries(now = new Date()) {
   });
 }
 
-export function createRateLimiter({ limit, windowMs }: { limit: number; windowMs: number }) {
+export function createRateLimiter({
+  limit,
+  windowMs,
+}: {
+  limit: number;
+  windowMs: number;
+}) {
   return {
     async check(key: string): Promise<RateLimitResult> {
       return consumeRateLimit(key, limit, windowMs);
