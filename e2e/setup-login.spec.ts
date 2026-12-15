@@ -12,6 +12,14 @@ test("setup wizard creates the owner and login works", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByText("Ringkasan operasional")).toBeVisible();
+  await expect(page).toHaveScreenshot("admin-desktop.png", {
+    animations: "disabled",
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page).toHaveScreenshot("admin-mobile.png", {
+    animations: "disabled",
+  });
 
   await page.goto("/setup");
   await expect(page).toHaveURL(/\/login$/);

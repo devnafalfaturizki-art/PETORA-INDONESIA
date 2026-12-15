@@ -7,26 +7,33 @@ BACKUP_DIR="${BACKUP_DIR:-./backups}"
 UPLOAD_DIR="${UPLOAD_DIR:-./storage}"
 
 usage() {
-  echo "Usage: $0 [--verify DIR]"
+  echo "Usage: $0 [--verify PREFIX]"
   exit 1
 }
 
 if [ "${1:-}" = "--verify" ]; then
   [ "$#" -eq 2 ] || usage
-  VERIFY_DIR="$2"
-  if [ ! -f "$VERIFY_DIR" ]; then
-    echo "Backup tidak ditemukan: $VERIFY_DIR" >&2
+  VERIFY_PREFIX="$2"
+  VERIFY_DUMP="${VERIFY_PREFIX}.dump"
+  VERIFY_MANIFEST="${VERIFY_PREFIX}.manifest.json"
+  VERIFY_CHECKSUMS="${VERIFY_PREFIX}.checksums.txt"
+  if [ ! -f "$VERIFY_DUMP" ]; then
+    echo "Backup tidak ditemukan: $VERIFY_DUMP" >&2
     exit 1
   fi
-  if ! (cd "$VERIFY_DIR" && sha256sum -c "$(basename "$VERIFY_DIR").checksums.txt" >/dev/null 2>&1); then
-    echo "Checksum backup gagal: $VERIFY_DIR" >&2
+  if [ ! -f "$VERIFY_MANIFEST" ]; then
+    echo "Manifest backup tidak ditemukan: $VERIFY_MANIFEST" >&2
     exit 1
   fi
-  if [ ! -f "$VERIFY_DIR.manifest.json" ]; then
-    echo "Manifest backup tidak ditemukan: $VERIFY_DIR.manifest.json" >&2
+  if [ ! -f "$VERIFY_CHECKSUMS" ]; then
+    echo "Checksum backup tidak ditemukan: $VERIFY_CHECKSUMS" >&2
     exit 1
   fi
-  echo "Backup terverifikasi: $VERIFY_DIR"
+  if ! sha256sum -c "$VERIFY_CHECKSUMS" >/dev/null 2>&1; then
+    echo "Checksum backup gagal: $VERIFY_PREFIX" >&2
+    exit 1
+  fi
+  echo "Backup terverifikasi: $VERIFY_PREFIX"
   exit 0
 fi
 

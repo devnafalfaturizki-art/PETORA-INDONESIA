@@ -740,6 +740,8 @@ model BusinessProfile {
   invoiceSettings Json?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@map("business_profiles")
 }
 
 model SystemSetting {

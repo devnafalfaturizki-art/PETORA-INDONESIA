@@ -3,6 +3,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Alert } from "@/components/ui/alert";
 import { prisma } from "@/lib/db";
 import {
   createRoleAction,
@@ -61,26 +68,25 @@ export default async function UsersPage({
   return (
     <PortalShell role="OWNER" permissions={session.permissions}>
       <section>
-        <p className="text-sm font-semibold text-forest/60">
-          User, Role & Permission
-        </p>
-        <h2 className="mt-2 text-3xl font-semibold text-forest">
-          Manajemen akun dan hak akses
-        </h2>
+        <PageHeader
+          eyebrow="User, Role & Permission"
+          title="Manajemen akun dan hak akses"
+          description="Kelola staf, role, dan permission sesuai tanggung jawab operasional."
+        />
 
         {error && (
-          <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-6">
             {error}
-          </p>
+          </Alert>
         )}
         {(params.created ||
           params.updated ||
           params.deactivated ||
           params.roleCreated ||
           params.roleUpdated) && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Perubahan berhasil disimpan.
-          </p>
+          </Alert>
         )}
 
         <section className="mt-8 grid gap-8 lg:grid-cols-2">
@@ -90,33 +96,26 @@ export default async function UsersPage({
               action={createUserAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
             >
-              <label className="text-sm font-medium text-forest">
-                Nama
-                <input
-                  name="name"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Email
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest sm:col-span-2">
-                Password awal
-                <input
+              <FormField label="Nama" htmlFor="new-user-name" required>
+                <Input id="new-user-name" name="name" required />
+              </FormField>
+              <FormField label="Email" htmlFor="new-user-email" required>
+                <Input id="new-user-email" name="email" type="email" required />
+              </FormField>
+              <FormField
+                label="Password awal"
+                htmlFor="new-user-password"
+                required
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="new-user-password"
                   name="password"
                   type="password"
                   minLength={12}
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
+              </FormField>
               <fieldset className="sm:col-span-2">
                 <legend className="text-sm font-medium text-forest">
                   Role
@@ -127,7 +126,7 @@ export default async function UsersPage({
                       key={role.id}
                       className="flex items-center gap-3 text-sm"
                     >
-                      <input name="roleIds" type="checkbox" value={role.id} />
+                      <Checkbox name="roleIds" value={role.id} />
                       {role.name}
                     </label>
                   ))}
@@ -143,14 +142,14 @@ export default async function UsersPage({
               action={createRoleAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
             >
-              <label className="text-sm font-medium text-forest sm:col-span-2">
-                Nama role
-                <input
-                  name="name"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
+              <FormField
+                label="Nama role"
+                htmlFor="new-role-name"
+                required
+                className="sm:col-span-2"
+              >
+                <Input id="new-role-name" name="name" required />
+              </FormField>
               <fieldset className="sm:col-span-2">
                 <legend className="text-sm font-medium text-forest">
                   Permission
@@ -161,9 +160,8 @@ export default async function UsersPage({
                       key={permission.id}
                       className="flex items-center gap-3 text-sm"
                     >
-                      <input
+                      <Checkbox
                         name="permissionCodes"
-                        type="checkbox"
                         value={permission.code}
                       />
                       {permission.code}
@@ -179,9 +177,11 @@ export default async function UsersPage({
         <section className="mt-8">
           <h3 className="text-xl font-semibold text-forest">Daftar akun</h3>
           {users.length === 0 ? (
-            <Card className="mt-4">
-              <p className="font-semibold text-forest">Belum ada akun</p>
-            </Card>
+            <EmptyState
+              className="mt-4"
+              title="Belum ada akun"
+              description="Buat akun staf untuk mulai mengatur akses portal."
+            />
           ) : (
             <div className="mt-4 grid gap-4">
               {users.map((user) => (
@@ -201,36 +201,44 @@ export default async function UsersPage({
                       className="mt-4 grid gap-4 sm:grid-cols-2"
                     >
                       <input type="hidden" name="userId" value={user.id} />
-                      <label className="text-sm font-medium text-forest">
-                        Nama
-                        <input
+                      <FormField
+                        label="Nama"
+                        htmlFor={`user-name-${user.id}`}
+                        required
+                      >
+                        <Input
+                          id={`user-name-${user.id}`}
                           name="name"
                           defaultValue={user.name}
                           required
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Email
-                        <input
+                      </FormField>
+                      <FormField
+                        label="Email"
+                        htmlFor={`user-email-${user.id}`}
+                        required
+                      >
+                        <Input
+                          id={`user-email-${user.id}`}
                           name="email"
                           type="email"
                           defaultValue={user.email}
                           required
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Status
-                        <select
+                      </FormField>
+                      <FormField
+                        label="Status"
+                        htmlFor={`user-active-${user.id}`}
+                      >
+                        <Select
+                          id={`user-active-${user.id}`}
                           name="active"
                           defaultValue={user.active ? "true" : "false"}
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         >
                           <option value="true">Aktif</option>
                           <option value="false">Nonaktif</option>
-                        </select>
-                      </label>
+                        </Select>
+                      </FormField>
                       <fieldset>
                         <legend className="text-sm font-medium text-forest">
                           Role
@@ -241,9 +249,8 @@ export default async function UsersPage({
                               key={role.id}
                               className="flex items-center gap-3 text-sm"
                             >
-                              <input
+                              <Checkbox
                                 name="roleIds"
-                                type="checkbox"
                                 value={role.id}
                                 defaultChecked={user.roles.some(
                                   (userRole) => userRole.role.id === role.id,
@@ -291,15 +298,19 @@ export default async function UsersPage({
                     className="mt-4 grid gap-4 sm:grid-cols-2"
                   >
                     <input type="hidden" name="roleId" value={role.id} />
-                    <label className="text-sm font-medium text-forest sm:col-span-2">
-                      Nama role
-                      <input
+                    <FormField
+                      label="Nama role"
+                      htmlFor={`role-name-${role.id}`}
+                      required
+                      className="sm:col-span-2"
+                    >
+                      <Input
+                        id={`role-name-${role.id}`}
                         name="name"
                         defaultValue={role.name}
                         required
-                        className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                       />
-                    </label>
+                    </FormField>
                     <fieldset className="sm:col-span-2">
                       <legend className="text-sm font-medium text-forest">
                         Permission
@@ -310,9 +321,8 @@ export default async function UsersPage({
                             key={permission.id}
                             className="flex items-center gap-3 text-sm"
                           >
-                            <input
+                            <Checkbox
                               name="permissionCodes"
-                              type="checkbox"
                               value={permission.code}
                               defaultChecked={role.permissions.some(
                                 (item) =>

@@ -12,6 +12,9 @@ instalasi melayani satu bisnis dan memiliki satu database PostgreSQL.
 - **Docker Compose**: aplikasi, PostgreSQL, named volumes, health checks,
   dan network internal.
 - **Tailwind CSS**: design tokens dan UI responsif.
+- **Design system PETORA**: token warna semantik, primitive form, alert,
+  badge, empty state, page header, card, dan button yang dipakai lintas
+  portal.
 - **Vitest**: unit dan regression test.
 
 ## Batas sistem
@@ -30,6 +33,25 @@ instalasi melayani satu bisnis dan memiliki satu database PostgreSQL.
    query atau transaksi Prisma.
 4. Prisma mengakses PostgreSQL melalui adapter.
 5. Response menggunakan security headers dan cookie aman.
+
+## Design system
+
+- Token warna utama: forest, sage, gold, paper, background, foreground,
+  muted, border, danger, success, warning, dan info.
+- Primitive UI berada di `src/components/ui` dan menggunakan `cn()` untuk
+  merge class Tailwind yang aman.
+- Form control memakai `Input`, `Select`, `Textarea`, dan `FormField`
+  dengan label, helper/error, focus, disabled, dan required state.
+- `Alert`, `Badge`, `EmptyState`, `PageHeader`, `Card`, dan `Button`
+  menyediakan state semantik yang konsisten.
+- `Checkbox` menyediakan control pilihan biner dengan focus dan accent
+  yang konsisten.
+- Form admin, laporan, user/role, setup, login, POS, dan profil hewan
+  menggunakan primitive yang sama.
+- Form appointment, rekam medis, vaksinasi, grooming, rawat inap, dan
+  katalog customer menggunakan primitive yang sama.
+- `PortalShell` menyediakan sidebar desktop dan navigasi horizontal mobile
+  berdasarkan role serta permission.
 
 ## Domain data
 

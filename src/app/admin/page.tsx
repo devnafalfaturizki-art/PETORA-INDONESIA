@@ -25,6 +25,13 @@ import { DashboardSummary } from "@/components/admin/dashboard-summary";
 import { requirePermission } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getEnabledModules } from "@/lib/modules";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert } from "@/components/ui/alert";
 
 export const instant = false;
 
@@ -194,64 +201,65 @@ export default async function AdminPage({
   return (
     <PortalShell role="OWNER" permissions={session.permissions}>
       <section>
-        <p className="text-sm font-semibold text-forest/60">Dashboard</p>
-        <h2 className="mt-2 text-3xl font-semibold text-forest">
-          Ringkasan operasional
-        </h2>
+        <PageHeader
+          eyebrow="Dashboard"
+          title="Ringkasan operasional"
+          description="Pantau pelanggan, layanan, stok, penjualan, dan aktivitas bisnis dari satu tempat."
+        />
         {error && (
-          <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-6">
             {error}
-          </p>
+          </Alert>
         )}
         {params.customerCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Akun pelanggan berhasil dibuat.
-          </p>
+          </Alert>
         )}
         {params.serviceCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Layanan berhasil dibuat.
-          </p>
+          </Alert>
         )}
         {params.veterinarianCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Akun dokter berhasil dibuat.
-          </p>
+          </Alert>
         )}
         {params.vaccineCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Vaksin berhasil dibuat.
-          </p>
+          </Alert>
         )}
         {params.inventoryCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Data inventori berhasil disimpan.
-          </p>
+          </Alert>
         )}
         {params.saleCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Penjualan berhasil dibuat dan stok diperbarui.
-          </p>
+          </Alert>
         )}
         {params.saleRefunded && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Penjualan berhasil direfund dan stok dikembalikan.
-          </p>
+          </Alert>
         )}
         {params.purchaseOrderCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Purchase order berhasil dibuat.
-          </p>
+          </Alert>
         )}
         {params.purchaseOrderReceived && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Purchase order diterima dan stok diperbarui.
-          </p>
+          </Alert>
         )}
         {params.groomerCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Akun groomer berhasil dibuat.
-          </p>
+          </Alert>
         )}
 
         <DashboardSummary />
@@ -265,47 +273,35 @@ export default async function AdminPage({
               action={createCustomerAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
             >
-              <label className="text-sm font-medium text-forest">
-                Nama
-                <input
-                  name="name"
+              <FormField label="Nama" htmlFor="customer-name" required>
+                <Input id="customer-name" name="name" required />
+              </FormField>
+              <FormField label="Email" htmlFor="customer-email" required>
+                <Input id="customer-email" name="email" type="email" required />
+              </FormField>
+              <FormField
+                label="Password awal"
+                htmlFor="customer-password"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Email
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Password awal
-                <input
+              >
+                <Input
+                  id="customer-password"
                   name="password"
                   type="password"
                   minLength={12}
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Telepon
-                <input
-                  name="phone"
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest sm:col-span-2">
-                Alamat
-                <textarea
-                  name="address"
-                  className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
-                />
-              </label>
+              </FormField>
+              <FormField label="Telepon" htmlFor="customer-phone">
+                <Input id="customer-phone" name="phone" />
+              </FormField>
+              <FormField
+                label="Alamat"
+                htmlFor="customer-address"
+                className="sm:col-span-2"
+              >
+                <Textarea id="customer-address" name="address" />
+              </FormField>
               <Button className="sm:col-span-2">Buat pelanggan</Button>
             </form>
           </Card>
@@ -318,9 +314,11 @@ export default async function AdminPage({
             Daftar pelanggan
           </h3>
           {customers.length === 0 ? (
-            <Card className="mt-4">
-              <p className="font-semibold text-forest">Belum ada pelanggan</p>
-            </Card>
+            <EmptyState
+              className="mt-4"
+              title="Belum ada pelanggan"
+              description="Tambahkan pelanggan untuk mulai mengelola profil hewan dan kunjungan."
+            />
           ) : (
             <div className="mt-4 grid gap-4">
               {customers.map((customer) => (
@@ -344,41 +342,34 @@ export default async function AdminPage({
               Tambah layanan
             </h3>
             <form action={createServiceAction} className="mt-6 space-y-5">
-              <label className="block text-sm font-medium text-forest">
-                Nama layanan
-                <input
-                  name="name"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="block text-sm font-medium text-forest">
-                Deskripsi
-                <textarea
-                  name="description"
-                  className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
-                />
-              </label>
-              <label className="block text-sm font-medium text-forest">
-                Harga (IDR)
-                <input
+                <FormField label="Nama layanan" htmlFor="service-name" required>
+                  <Input id="service-name" name="name" required />
+                </FormField>
+                <FormField label="Deskripsi" htmlFor="service-description">
+                  <Textarea id="service-description" name="description" />
+                </FormField>
+                <FormField label="Harga (IDR)" htmlFor="service-price" required>
+                  <Input
+                    id="service-price"
                   name="price"
                   type="number"
                   min="1"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
-              <label className="block text-sm font-medium text-forest">
-                Durasi (menit)
-                <input
+                </FormField>
+                <FormField
+                  label="Durasi (menit)"
+                  htmlFor="service-duration"
+                  required
+                >
+                  <Input
+                    id="service-duration"
                   name="durationMinutes"
                   type="number"
                   min="1"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
+                </FormField>
               <Button className="w-full">Simpan layanan</Button>
             </form>
           </Card>
@@ -387,41 +378,32 @@ export default async function AdminPage({
             <h3 className="text-xl font-semibold text-forest">
               Tambah akun dokter
             </h3>
-            <form action={createVeterinarianAction} className="mt-6 space-y-5">
-              <label className="block text-sm font-medium text-forest">
-                Nama dokter
-                <input
-                  name="name"
+              <form
+                action={createVeterinarianAction}
+                className="mt-6 space-y-5"
+              >
+                <FormField label="Nama dokter" htmlFor="vet-name" required>
+                  <Input id="vet-name" name="name" required />
+                </FormField>
+                <FormField label="Email" htmlFor="vet-email" required>
+                  <Input id="vet-email" name="email" type="email" required />
+                </FormField>
+                <FormField
+                  label="Password awal"
+                  htmlFor="vet-password"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="block text-sm font-medium text-forest">
-                Email
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="block text-sm font-medium text-forest">
-                Password awal
-                <input
+                >
+                  <Input
+                    id="vet-password"
                   name="password"
                   type="password"
                   minLength={12}
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
-              <label className="block text-sm font-medium text-forest">
-                Nomor izin praktik
-                <input
-                  name="licenseNumber"
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
+                </FormField>
+                <FormField label="Nomor izin praktik" htmlFor="vet-license">
+                  <Input id="vet-license" name="licenseNumber" />
+                </FormField>
               <Button className="w-full">Buat dokter</Button>
             </form>
           </Card>
@@ -438,33 +420,30 @@ export default async function AdminPage({
               action={createGroomerAction}
               className="mt-6 grid gap-5 sm:grid-cols-3"
             >
-              <label className="text-sm font-medium text-forest">
-                Nama
-                <input
-                  name="name"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Email
-                <input
+                <FormField label="Nama" htmlFor="groomer-name" required>
+                  <Input id="groomer-name" name="name" required />
+                </FormField>
+                <FormField label="Email" htmlFor="groomer-email" required>
+                  <Input
+                    id="groomer-email"
                   name="email"
                   type="email"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Password awal
-                <input
+                </FormField>
+                <FormField
+                  label="Password awal"
+                  htmlFor="groomer-password"
+                  required
+                >
+                  <Input
+                    id="groomer-password"
                   name="password"
                   type="password"
                   minLength={12}
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
+                </FormField>
               <Button className="sm:col-span-3">Buat groomer</Button>
             </form>
           </Card>
@@ -474,26 +453,19 @@ export default async function AdminPage({
         {clinicEnabled && (
         <section className="mt-8">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">Tambah vaksin</h3>
+              <h3 className="text-xl font-semibold text-forest">
+                Tambah vaksin
+              </h3>
             <form
               action={createVaccineAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
             >
-              <label className="text-sm font-medium text-forest">
-                Nama vaksin
-                <input
-                  name="name"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Produsen
-                <input
-                  name="manufacturer"
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
+                <FormField label="Nama vaksin" htmlFor="vaccine-name" required>
+                  <Input id="vaccine-name" name="name" required />
+                </FormField>
+                <FormField label="Produsen" htmlFor="vaccine-manufacturer">
+                  <Input id="vaccine-manufacturer" name="manufacturer" />
+                </FormField>
               <Button className="sm:col-span-2">Simpan vaksin</Button>
             </form>
           </Card>
@@ -530,14 +502,13 @@ export default async function AdminPage({
               Tambah kategori
             </h3>
             <form action={createCategoryAction} className="mt-6 space-y-5">
-              <label className="block text-sm font-medium text-forest">
-                Nama kategori
-                <input
-                  name="name"
+                <FormField
+                  label="Nama kategori"
+                  htmlFor="category-name"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
+                >
+                  <Input id="category-name" name="name" required />
+                </FormField>
               <Button className="w-full">Simpan kategori</Button>
             </form>
           </Card>
@@ -547,29 +518,19 @@ export default async function AdminPage({
               Tambah supplier
             </h3>
             <form action={createSupplierAction} className="mt-6 space-y-5">
-              <label className="block text-sm font-medium text-forest">
-                Nama supplier
-                <input
-                  name="name"
+                <FormField
+                  label="Nama supplier"
+                  htmlFor="supplier-name"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="block text-sm font-medium text-forest">
-                Telepon
-                <input
-                  name="phone"
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="block text-sm font-medium text-forest">
-                Email
-                <input
-                  name="email"
-                  type="email"
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
+                >
+                  <Input id="supplier-name" name="name" required />
+                </FormField>
+                <FormField label="Telepon" htmlFor="supplier-phone">
+                  <Input id="supplier-phone" name="phone" />
+                </FormField>
+                <FormField label="Email" htmlFor="supplier-email">
+                  <Input id="supplier-email" name="email" type="email" />
+                </FormField>
               <Button className="w-full">Simpan supplier</Button>
             </form>
           </Card>
@@ -579,7 +540,9 @@ export default async function AdminPage({
         {petshopEnabled && (
         <section className="mt-8">
           <Card>
-            <h3 className="text-xl font-semibold text-forest">Tambah produk</h3>
+              <h3 className="text-xl font-semibold text-forest">
+                Tambah produk
+              </h3>
             {categories.length === 0 ? (
               <p className="mt-3 text-sm text-foreground/65">
                 Buat kategori terlebih dahulu.
@@ -589,83 +552,76 @@ export default async function AdminPage({
                 action={createProductAction}
                 className="mt-6 grid gap-5 sm:grid-cols-2"
               >
-                <label className="text-sm font-medium text-forest">
-                  Kategori
-                  <select
-                    name="categoryId"
+                  <FormField
+                    label="Kategori"
+                    htmlFor="product-category"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   >
+                    <Select id="product-category" name="categoryId" required>
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
                         {category.name}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  SKU
-                  <input
-                    name="sku"
+                    </Select>
+                  </FormField>
+                  <FormField label="SKU" htmlFor="product-sku" required>
+                    <Input id="product-sku" name="sku" required />
+                  </FormField>
+                  <FormField
+                    label="Nama produk"
+                    htmlFor="product-name"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                  />
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Nama produk
-                  <input
-                    name="name"
+                  >
+                    <Input id="product-name" name="name" required />
+                  </FormField>
+                  <FormField label="Barcode" htmlFor="product-barcode">
+                    <Input id="product-barcode" name="barcode" />
+                  </FormField>
+                  <FormField
+                    label="Harga beli"
+                    htmlFor="product-purchase-price"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                  />
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Barcode
-                  <input
-                    name="barcode"
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                  />
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Harga beli
-                  <input
+                  >
+                    <Input
+                      id="product-purchase-price"
                     name="purchasePrice"
                     type="number"
                     min="0"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Harga jual
-                  <input
+                  </FormField>
+                  <FormField
+                    label="Harga jual"
+                    htmlFor="product-sale-price"
+                    required
+                  >
+                    <Input
+                      id="product-sale-price"
                     name="salePrice"
                     type="number"
                     min="1"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Stok awal
-                  <input
+                  </FormField>
+                  <FormField label="Stok awal" htmlFor="product-stock">
+                    <Input
+                      id="product-stock"
                     name="stockQuantity"
                     type="number"
                     min="0"
                     defaultValue="0"
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Stok minimum
-                  <input
+                  </FormField>
+                  <FormField label="Stok minimum" htmlFor="product-min-stock">
+                    <Input
+                      id="product-min-stock"
                     name="minimumStock"
                     type="number"
                     min="0"
                     defaultValue="0"
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
+                  </FormField>
                 <Button className="sm:col-span-2">Simpan produk</Button>
               </form>
             )}
@@ -683,30 +639,28 @@ export default async function AdminPage({
               </p>
             ) : (
               <form action={stockInAction} className="mt-6 space-y-5">
-                <label className="block text-sm font-medium text-forest">
-                  Produk
-                  <select
-                    name="productId"
-                    required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                  >
+                  <FormField label="Produk" htmlFor="stock-product" required>
+                    <Select id="stock-product" name="productId" required>
                     {products.map((product) => (
                       <option key={product.id} value={product.id}>
                         {product.name} · stok {product.stockQuantity}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label className="block text-sm font-medium text-forest">
-                  Jumlah masuk
-                  <input
+                    </Select>
+                  </FormField>
+                  <FormField
+                    label="Jumlah masuk"
+                    htmlFor="stock-quantity"
+                    required
+                  >
+                    <Input
+                      id="stock-quantity"
                     name="quantity"
                     type="number"
                     min="1"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
+                  </FormField>
                 <Button className="w-full">Tambah stok</Button>
               </form>
             )}
@@ -720,13 +674,8 @@ export default async function AdminPage({
               </p>
             ) : (
               <form action={createSaleAction} className="mt-6 space-y-5">
-                <label className="block text-sm font-medium text-forest">
-                  Produk
-                  <select
-                    name="productId"
-                    required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                  >
+                  <FormField label="Produk" htmlFor="sale-product" required>
+                    <Select id="sale-product" name="productId" required>
                     {products.map((product) => (
                       <option key={product.id} value={product.id}>
                         {product.name} · Rp
@@ -734,32 +683,34 @@ export default async function AdminPage({
                         {product.stockQuantity}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label className="block text-sm font-medium text-forest">
-                  Jumlah
-                  <input
+                    </Select>
+                  </FormField>
+                  <FormField label="Jumlah" htmlFor="sale-quantity" required>
+                    <Input
+                      id="sale-quantity"
                     name="quantity"
                     type="number"
                     min="1"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
-                <label className="block text-sm font-medium text-forest">
-                  Metode pembayaran
-                  <select
+                  </FormField>
+                  <FormField
+                    label="Metode pembayaran"
+                    htmlFor="sale-payment-method"
+                    required
+                  >
+                    <Select
+                      id="sale-payment-method"
                     name="paymentMethod"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   >
                     <option value="CASH">Tunai</option>
                     <option value="CARD">Kartu</option>
                     <option value="TRANSFER">Transfer</option>
                     <option value="QRIS">QRIS</option>
                     <option value="OTHER">Lainnya</option>
-                  </select>
-                </label>
+                    </Select>
+                  </FormField>
                 <Button className="w-full">Proses penjualan</Button>
               </form>
             )}
@@ -773,9 +724,11 @@ export default async function AdminPage({
             Penjualan terbaru
           </h3>
           {sales.length === 0 ? (
-            <Card className="mt-4">
-              <p className="font-semibold text-forest">Belum ada penjualan</p>
-            </Card>
+              <EmptyState
+                className="mt-4"
+                title="Belum ada penjualan"
+                description="Transaksi penjualan terbaru akan tampil di sini."
+              />
           ) : (
             <div className="mt-4 grid gap-4">
               {sales.map((sale) => (
@@ -819,54 +772,46 @@ export default async function AdminPage({
                 action={createPurchaseOrderAction}
                 className="mt-6 grid gap-5 sm:grid-cols-2"
               >
-                <label className="text-sm font-medium text-forest">
-                  Supplier
-                  <select
-                    name="supplierId"
-                    required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                  >
+                  <FormField label="Supplier" htmlFor="po-supplier" required>
+                    <Select id="po-supplier" name="supplierId" required>
                     {suppliers.map((supplier) => (
                       <option key={supplier.id} value={supplier.id}>
                         {supplier.name}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Produk
-                  <select
-                    name="productId"
-                    required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                  >
+                    </Select>
+                  </FormField>
+                  <FormField label="Produk" htmlFor="po-product" required>
+                    <Select id="po-product" name="productId" required>
                     {products.map((product) => (
                       <option key={product.id} value={product.id}>
                         {product.name}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Jumlah
-                  <input
+                    </Select>
+                  </FormField>
+                  <FormField label="Jumlah" htmlFor="po-quantity" required>
+                    <Input
+                      id="po-quantity"
                     name="quantity"
                     type="number"
                     min="1"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
-                <label className="text-sm font-medium text-forest">
-                  Harga per unit
-                  <input
+                  </FormField>
+                  <FormField
+                    label="Harga per unit"
+                    htmlFor="po-unit-cost"
+                    required
+                  >
+                    <Input
+                      id="po-unit-cost"
                     name="unitCost"
                     type="number"
                     min="1"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
+                  </FormField>
                 <Button className="sm:col-span-2">Buat purchase order</Button>
               </form>
             )}

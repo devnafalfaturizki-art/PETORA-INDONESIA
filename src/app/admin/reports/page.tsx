@@ -8,6 +8,12 @@ import { redirect } from "next/navigation";
 import { formatDateOnly, getLocalDateRange } from "@/lib/date";
 import { requirePermission } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
+import { Alert } from "@/components/ui/alert";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const instant = false;
 
@@ -66,44 +72,43 @@ export default async function ReportsPage({
   return (
     <PortalShell role="OWNER" permissions={session.permissions}>
       <section>
-        <p className="text-sm font-semibold text-forest/60">Laporan</p>
-        <h2 className="mt-2 text-3xl font-semibold text-forest">
-          Ringkasan operasional dan finance
-        </h2>
+        <PageHeader
+          eyebrow="Laporan"
+          title="Ringkasan operasional dan finance"
+          description="Tinjau pendapatan, pengeluaran, kunjungan, dan aktivitas klinik."
+        />
 
         {params.expenseError && (
-          <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-6">
             {params.expenseError === "invalid"
               ? "Periksa rentang tanggal dan input pengeluaran."
               : "Pengeluaran gagal disimpan."}
-          </p>
+          </Alert>
         )}
         {params.expenseCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Pengeluaran berhasil dicatat.
-          </p>
+          </Alert>
         )}
 
         <Card className="mt-8">
           <form className="grid gap-5 sm:grid-cols-3">
-            <label className="text-sm font-medium text-forest">
-              Dari
-              <input
+            <FormField label="Dari" htmlFor="report-from">
+              <Input
+                id="report-from"
                 name="from"
                 type="date"
                 defaultValue={fromValue}
-                className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
               />
-            </label>
-            <label className="text-sm font-medium text-forest">
-              Sampai
-              <input
+            </FormField>
+            <FormField label="Sampai" htmlFor="report-to">
+              <Input
+                id="report-to"
                 name="to"
                 type="date"
                 defaultValue={toValue}
-                className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
               />
-            </label>
+            </FormField>
             <Button className="self-end">Terapkan rentang</Button>
           </form>
         </Card>
@@ -165,42 +170,39 @@ export default async function ReportsPage({
               action={createExpenseAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
             >
-              <label className="text-sm font-medium text-forest">
-                Kategori
-                <input
-                  name="category"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Jumlah
-                <input
+              <FormField label="Kategori" htmlFor="expense-category" required>
+                <Input id="expense-category" name="category" required />
+              </FormField>
+              <FormField label="Jumlah" htmlFor="expense-amount" required>
+                <Input
+                  id="expense-amount"
                   name="amount"
                   type="number"
                   min="1"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
-              <label className="text-sm font-medium text-forest sm:col-span-2">
-                Deskripsi
-                <textarea
+              </FormField>
+              <FormField
+                label="Deskripsi"
+                htmlFor="expense-description"
+                required
+                className="sm:col-span-2"
+              >
+                <Textarea
+                  id="expense-description"
                   name="description"
                   required
-                  className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
                 />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Tanggal
-                <input
+              </FormField>
+              <FormField label="Tanggal" htmlFor="expense-date" required>
+                <Input
+                  id="expense-date"
                   name="occurredAt"
                   type="date"
                   defaultValue={toValue}
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
+              </FormField>
               <Button className="self-end">Simpan pengeluaran</Button>
             </form>
           </Card>
@@ -211,9 +213,11 @@ export default async function ReportsPage({
             Pengeluaran periode
           </h3>
           {expenses.length === 0 ? (
-            <Card className="mt-4">
-              <p className="font-semibold text-forest">Belum ada pengeluaran</p>
-            </Card>
+            <EmptyState
+              className="mt-4"
+              title="Belum ada pengeluaran"
+              description="Pengeluaran pada rentang tanggal yang dipilih akan tampil di sini."
+            />
           ) : (
             <div className="mt-4 grid gap-4">
               {expenses.map((expense) => (

@@ -1,5 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { prisma } from "@/lib/db";
 import {
   createGroomingAction,
@@ -60,44 +64,33 @@ export async function OperationsPanel({
               action={createGroomingAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
             >
-              <label className="text-sm font-medium text-forest">
-                Hewan
-                <select
-                  name="petId"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                >
+              <FormField label="Hewan" htmlFor="grooming-pet" required>
+                <Select id="grooming-pet" name="petId" required>
                   {pets.map((pet) => (
                     <option key={pet.id} value={pet.id}>
                       {pet.name}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Layanan
-                <input
-                  name="serviceName"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Jadwal
-                <input
+                </Select>
+              </FormField>
+              <FormField label="Layanan" htmlFor="grooming-service" required>
+                <Input id="grooming-service" name="serviceName" required />
+              </FormField>
+              <FormField label="Jadwal" htmlFor="grooming-schedule" required>
+                <Input
+                  id="grooming-schedule"
                   name="scheduledAt"
                   type="datetime-local"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
-              <label className="text-sm font-medium text-forest sm:col-span-2">
-                Catatan
-                <textarea
-                  name="notes"
-                  className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
-                />
-              </label>
+              </FormField>
+              <FormField
+                label="Catatan"
+                htmlFor="grooming-notes"
+                className="sm:col-span-2"
+              >
+                <Textarea id="grooming-notes" name="notes" />
+              </FormField>
               <Button className="sm:col-span-2">Buat grooming</Button>
             </form>
           </Card>
@@ -113,17 +106,13 @@ export async function OperationsPanel({
                 className="mt-4 flex gap-3"
               >
                 <input type="hidden" name="id" value={job.id} />
-                <select
-                  name="status"
-                  defaultValue={job.status}
-                  className="min-h-11 rounded-xl border bg-white px-4"
-                >
+                <Select name="status" defaultValue={job.status}>
                   {Object.entries(groomingLabels).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <Button variant="secondary" type="submit">
                   Perbarui
                 </Button>
@@ -143,35 +132,25 @@ export async function OperationsPanel({
               action={createInpatientAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
             >
-              <label className="text-sm font-medium text-forest">
-                Hewan
-                <select
-                  name="petId"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                >
+              <FormField label="Hewan" htmlFor="inpatient-pet" required>
+                <Select id="inpatient-pet" name="petId" required>
                   {pets.map((pet) => (
                     <option key={pet.id} value={pet.id}>
                       {pet.name}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Kandang
-                <input
-                  name="kennel"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest sm:col-span-2">
-                Catatan monitoring
-                <textarea
-                  name="monitoringNotes"
-                  className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
-                />
-              </label>
+                </Select>
+              </FormField>
+              <FormField label="Kandang" htmlFor="inpatient-kennel" required>
+                <Input id="inpatient-kennel" name="kennel" required />
+              </FormField>
+              <FormField
+                label="Catatan monitoring"
+                htmlFor="inpatient-notes"
+                className="sm:col-span-2"
+              >
+                <Textarea id="inpatient-notes" name="monitoringNotes" />
+              </FormField>
               <Button className="sm:col-span-2">Admit hewan</Button>
             </form>
           </Card>
@@ -187,22 +166,17 @@ export async function OperationsPanel({
                 className="mt-4 grid gap-4 sm:grid-cols-2"
               >
                 <input type="hidden" name="id" value={stay.id} />
-                <select
-                  name="status"
-                  defaultValue={stay.status}
-                  className="min-h-11 rounded-xl border bg-white px-4"
-                >
+                <Select name="status" defaultValue={stay.status}>
                   {Object.entries(inpatientLabels).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>
                   ))}
-                </select>
-                <textarea
+                </Select>
+                <Textarea
                   name="monitoringNotes"
                   defaultValue={stay.monitoringNotes ?? ""}
                   placeholder="Catatan monitoring"
-                  className="min-h-24 rounded-xl border bg-white px-4 py-3"
                 />
                 <Button variant="secondary" type="submit">
                   Perbarui

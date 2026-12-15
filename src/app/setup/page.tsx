@@ -1,6 +1,9 @@
 import { setupAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
+import { Alert } from "@/components/ui/alert";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 
@@ -44,7 +47,7 @@ export default async function SetupPage({
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <Card className="w-full max-w-xl">
-        <p className="text-sm font-semibold text-forest/60">
+        <p className="text-sm font-semibold text-muted">
           Installation Wizard
         </p>
         <h1 className="mt-2 text-3xl font-semibold text-forest">
@@ -73,60 +76,45 @@ export default async function SetupPage({
           </p>
         </div>
         {error && (
-          <p role="alert" className="mt-4 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-4">
             {error}
-          </p>
+          </Alert>
         )}
         <form action={setupAction} className="mt-8 grid gap-5 sm:grid-cols-2">
-          <label className="block text-sm font-medium text-forest sm:col-span-2">
-            Nama owner
-            <input
-              name="ownerName"
-              required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-            />
-          </label>
-          <label className="block text-sm font-medium text-forest">
-            Email
-            <input
-              name="email"
-              type="email"
-              required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-            />
-          </label>
-          <label className="block text-sm font-medium text-forest">
-            Password
-            <input
+          <FormField
+            label="Nama owner"
+            htmlFor="ownerName"
+            required
+            className="sm:col-span-2"
+          >
+            <Input id="ownerName" name="ownerName" required />
+          </FormField>
+          <FormField label="Email" htmlFor="email" required>
+            <Input id="email" name="email" type="email" required />
+          </FormField>
+          <FormField label="Password" htmlFor="password" required>
+            <Input
+              id="password"
               name="password"
               type="password"
               minLength={12}
               required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
             />
-          </label>
-          <label className="block text-sm font-medium text-forest sm:col-span-2">
-            Nama bisnis
-            <input
-              name="businessName"
-              required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-            />
-          </label>
-          <label className="block text-sm font-medium text-forest">
-            Telepon
-            <input
-              name="phone"
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-            />
-          </label>
-          <label className="block text-sm font-medium text-forest">
-            Alamat
-            <input
-              name="address"
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-            />
-          </label>
+          </FormField>
+          <FormField
+            label="Nama bisnis"
+            htmlFor="businessName"
+            required
+            className="sm:col-span-2"
+          >
+            <Input id="businessName" name="businessName" required />
+          </FormField>
+          <FormField label="Telepon" htmlFor="phone">
+            <Input id="phone" name="phone" />
+          </FormField>
+          <FormField label="Alamat" htmlFor="address">
+            <Input id="address" name="address" />
+          </FormField>
           <fieldset className="sm:col-span-2">
             <legend className="text-sm font-medium text-forest">
               Modul aktif

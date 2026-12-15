@@ -7,6 +7,12 @@
   --petora-sage: #a8b9a6;
   --petora-gold: #b9a477;
   --petora-white: #ffffff;
+  --petora-muted: #64716c;
+  --petora-border: #d8dedb;
+  --petora-danger: #b42318;
+  --petora-success: #287a55;
+  --petora-warning: #9a6700;
+  --petora-info: #246b8e;
 }
 
 @theme inline {
@@ -16,6 +22,12 @@
   --color-sage: var(--petora-sage);
   --color-gold: var(--petora-gold);
   --color-paper: var(--petora-white);
+  --color-muted: var(--petora-muted);
+  --color-border: var(--petora-border);
+  --color-danger: var(--petora-danger);
+  --color-success: var(--petora-success);
+  --color-warning: var(--petora-warning);
+  --color-info: var(--petora-info);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -28,6 +40,22 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: color-mix(in srgb, var(--foreground) 42%, transparent);
+}
+
+:focus-visible {
+  outline: none;
 }
 
 ::selection {

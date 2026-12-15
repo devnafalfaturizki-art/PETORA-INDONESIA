@@ -1,11 +1,16 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+type CardProps = HTMLAttributes<HTMLDivElement> & {
+  padding?: "sm" | "md" | "lg";
+};
+
+export function Card({ className, padding = "md", ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl border bg-paper p-6 shadow-sm shadow-forest/5",
+        "rounded-2xl border bg-paper shadow-sm shadow-forest/5",
+        padding === "sm" ? "p-4" : padding === "lg" ? "p-8" : "p-6",
         className,
       )}
       {...props}

@@ -13,11 +13,25 @@
 - `npx vitest run`: **16 file, 49 test, semua lulus**
 - `npm run test:integration`: **1 file, 1 test, lulus** dengan PostgreSQL
   17 dari Docker Compose
+- `npm run qa:e2e`: **1 test, lulus** pada production Docker image;
+  setup wizard, setup lock, dan login owner terverifikasi.
+- `npm run qa:restore`: **lulus**; marker database pulih setelah restore.
+- `npm run qa:update`: **lulus**; marker dan volume database tetap ada
+  setelah update.
+- `PLAYWRIGHT_BASE_URL=... npx playwright test`: **1 test, lulus** pada
+  Next.js development server; setup wizard dan login divalidasi setelah
+  perubahan UI.
+- `npx playwright test e2e/design-system.spec.ts`: **2 snapshot test,
+  lulus** untuk login desktop dan mobile.
+- `npm run docker:prod:build`: **lulus**; image
+  `petora-indonesia:local` berhasil dibangun.
 - `npx next build`: **sukses** (13 route; halaman dengan query DB
   menjadi dynamic)
 - `npm ci`: **berjalan** (dengan peringatan install-script untuk
   `@prisma/engines` dan `prisma`)
-- `sh -n scripts/backup.sh`: **lulus**
+- `sh -n scripts/backup.sh`: **lulus** setelah perbaikan verifikasi prefix
+  backup.
+- `sh -n scripts/qa-e2e.sh`: **lulus**
 
 ## Unit tests baru
 
@@ -33,13 +47,18 @@
   limit 10 menghasilkan tepat 10 request dibatasi.
 - `src/lib/uploads.test.ts`: validasi MIME, ukuran, file wajib.
 - `src/lib/modules.test.ts`: registry modul dan default enabled.
+- `e2e/setup-login.spec.ts`: setup owner, setup lock, dan login.
+- `src/components/ui/*`: primitive design system divalidasi melalui
+  typecheck, lint, build, dan E2E.
+- `e2e/design-system.spec.ts`: snapshot login desktop/mobile dan
+  pemeriksaan token warna primary.
+- Portal admin, staff, dan customer: form visible, alert, empty state,
+  serta control pilihan dimigrasikan ke primitive design system.
 
 ## Yang belum diverifikasi
 
 - Database integration domain lain belum tersedia.
-- E2E tests (perintah E2E tidak tersedia di package.json).
-- Docker production image build.
-- Backup/restore drill (butuh Docker).
+- E2E alur POS → pembayaran → refund belum tersedia.
 
 ## Hasil
 

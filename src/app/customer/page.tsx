@@ -11,6 +11,13 @@ import { createCustomerOrderAction } from "@/features/sales/actions";
 import { markNotificationReadAction } from "@/features/notifications/actions";
 import { formatDate, formatDateTime } from "@/lib/date";
 import { getEnabledModules } from "@/lib/modules";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Alert } from "@/components/ui/alert";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 export const instant = false;
 
@@ -141,61 +148,58 @@ export default async function CustomerPage({
   return (
     <PortalShell role="CUSTOMER" permissions={session.permissions}>
       <section>
-        <p className="text-sm font-semibold text-forest/60">Dashboard</p>
-        <h2 className="mt-2 text-3xl font-semibold text-forest">
-          Aktivitas hewan
-        </h2>
+        <PageHeader
+          eyebrow="Dashboard"
+          title="Aktivitas hewan"
+          description="Pantau profil hewan, appointment, riwayat kesehatan, dan pesanan."
+        />
         {error && (
-          <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-6">
             {error}
-          </p>
+          </Alert>
         )}
         {params.petCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Profil hewan berhasil ditambahkan.
-          </p>
+          </Alert>
         )}
         {params.petUpdated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Profil hewan berhasil diperbarui.
-          </p>
+          </Alert>
         )}
         {params.petDeactivated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Profil hewan berhasil dinonaktifkan.
-          </p>
+          </Alert>
         )}
         {appointmentError && (
-          <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-6">
             {appointmentError}
-          </p>
+          </Alert>
         )}
         {params.appointmentCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Appointment berhasil dibuat dan menunggu konfirmasi.
-          </p>
+          </Alert>
         )}
         {orderError && (
-          <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-6">
             {orderError}
-          </p>
+          </Alert>
         )}
         {params.orderCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Pesanan berhasil dibuat.
-          </p>
+          </Alert>
         )}
 
         {!profile ? (
-          <Card className="mt-8">
-            <p className="font-semibold text-forest">
-              Profil pelanggan belum tersedia
-            </p>
-            <p className="mt-2 text-sm text-foreground/65">
-              Hubungi admin untuk menghubungkan akun ini dengan profil
-              pelanggan.
-            </p>
-          </Card>
+          <EmptyState
+            className="mt-8"
+            title="Profil pelanggan belum tersedia"
+            description="Hubungi admin untuk menghubungkan akun ini dengan profil pelanggan."
+          />
         ) : (
           <div className="mt-8 space-y-8">
             {notifications.length > 0 && (
@@ -250,14 +254,15 @@ export default async function CustomerPage({
                         </p>
                         <p className="mt-2 text-sm text-foreground/65">
                           {order.items
-                            .map((item) => `${item.product.name} x${item.quantity}`)
+                            .map(
+                              (item) =>
+                                `${item.product.name} x${item.quantity}`,
+                            )
                             .join(", ")}
                         </p>
                         <p className="mt-1 text-sm text-foreground/65">
-                          Status pesanan:{" "}
-                          {order.orderStatus}
-                          {" · "}Status pelayanan:{" "}
-                          {order.fulfillmentStatus}
+                          Status pesanan: {order.orderStatus}
+                          {" · "}Status pelayanan: {order.fulfillmentStatus}
                         </p>
                         <p className="mt-1 text-sm text-foreground/65">
                           Pembayaran:{" "}
@@ -296,24 +301,19 @@ export default async function CustomerPage({
                           name="productId"
                           value={product.id}
                         />
-                        <input
+                        <Input
                           name="quantity"
                           type="number"
                           min="1"
                           max={product.stockQuantity}
                           defaultValue="1"
-                          className="min-h-11 rounded-xl border bg-white px-4"
                         />
-                        <select
-                          name="paymentMethod"
-                          required
-                          className="min-h-11 rounded-xl border bg-white px-4"
-                        >
+                        <Select name="paymentMethod" required>
                           <option value="CASH">Tunai</option>
                           <option value="CARD">Kartu</option>
                           <option value="TRANSFER">Transfer</option>
                           <option value="QRIS">QRIS</option>
-                        </select>
+                        </Select>
                         <Button type="submit">Pesan</Button>
                       </form>
                     </Card>
@@ -335,50 +335,47 @@ export default async function CustomerPage({
                   action={createAppointmentAction}
                   className="mt-6 grid gap-5 sm:grid-cols-2"
                 >
-                  <label className="text-sm font-medium text-forest">
-                    Hewan
-                    <select
-                      name="petId"
-                      required
-                      className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                    >
+                  <FormField label="Hewan" htmlFor="appointment-pet" required>
+                    <Select id="appointment-pet" name="petId" required>
                       {profile.pets.map((pet) => (
                         <option key={pet.id} value={pet.id}>
                           {pet.name}
                         </option>
                       ))}
-                    </select>
-                  </label>
-                  <label className="text-sm font-medium text-forest">
-                    Layanan
-                    <select
-                      name="serviceId"
+                    </Select>
+                  </FormField>
+                  <FormField
+                    label="Layanan"
+                    htmlFor="appointment-service"
                       required
-                      className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                     >
+                    <Select id="appointment-service" name="serviceId" required>
                       {services.map((service) => (
                         <option key={service.id} value={service.id}>
                           {service.name}
                         </option>
                       ))}
-                    </select>
-                  </label>
-                  <label className="text-sm font-medium text-forest">
-                    Jadwal
-                    <input
+                    </Select>
+                  </FormField>
+                  <FormField
+                    label="Jadwal"
+                    htmlFor="appointment-scheduled-at"
+                    required
+                  >
+                    <Input
+                      id="appointment-scheduled-at"
                       name="scheduledAt"
                       type="datetime-local"
                       required
-                      className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                     />
-                  </label>
-                  <label className="text-sm font-medium text-forest sm:col-span-2">
-                    Catatan
-                    <textarea
-                      name="notes"
-                      className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
-                    />
-                  </label>
+                  </FormField>
+                  <FormField
+                    label="Catatan"
+                    htmlFor="appointment-notes"
+                    className="sm:col-span-2"
+                  >
+                    <Textarea id="appointment-notes" name="notes" />
+                  </FormField>
                   <Button className="sm:col-span-2">Buat appointment</Button>
                 </form>
               )}
@@ -490,23 +487,17 @@ export default async function CustomerPage({
             <PetForm title="Tambah profil hewan" />
 
             {profile.pets.length === 0 ? (
-              <Card>
-                <p className="font-semibold text-forest">Belum ada hewan</p>
-                <p className="mt-2 text-sm text-foreground/65">
-                  Tambahkan profil hewan untuk mulai mengelola data.
-                </p>
-              </Card>
+              <EmptyState
+                title="Belum ada hewan"
+                description="Tambahkan profil hewan untuk mulai mengelola data."
+              />
             ) : (
               profile.pets.map((pet) => (
                 <div key={pet.id} className="space-y-4">
                   <PetForm pet={pet} title={`Edit ${pet.name}`} />
                   <form action={deactivatePetAction}>
                     <input type="hidden" name="petId" value={pet.id} />
-                    <Button
-                      variant="secondary"
-                      type="submit"
-                      className="border-red-300 text-red-700"
-                    >
+                    <Button variant="danger" type="submit">
                       Nonaktifkan {pet.name}
                     </Button>
                   </form>

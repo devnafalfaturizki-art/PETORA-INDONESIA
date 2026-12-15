@@ -1,5 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { prisma } from "@/lib/db";
 import { createNotificationAction } from "@/features/notifications/actions";
 
@@ -22,48 +26,42 @@ export async function NotificationPanel() {
           action={createNotificationAction}
           className="mt-6 grid gap-5 sm:grid-cols-2"
         >
-          <label className="text-sm font-medium text-forest">
-            Pelanggan
-            <select
+          <FormField label="Pelanggan" htmlFor="notification-customer" required>
+            <Select
+              id="notification-customer"
               name="customerProfileId"
               required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
             >
               {customers.map((customer) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.user.name}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="text-sm font-medium text-forest">
-            Tipe
-            <select
-              name="type"
-              required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-            >
+            </Select>
+          </FormField>
+          <FormField label="Tipe" htmlFor="notification-type" required>
+            <Select id="notification-type" name="type" required>
               <option value="GENERAL">Umum</option>
               <option value="APPOINTMENT">Appointment</option>
               <option value="VACCINATION">Vaksinasi</option>
-            </select>
-          </label>
-          <label className="text-sm font-medium text-forest sm:col-span-2">
-            Judul
-            <input
-              name="title"
-              required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-            />
-          </label>
-          <label className="text-sm font-medium text-forest sm:col-span-2">
-            Pesan
-            <textarea
-              name="message"
-              required
-              className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
-            />
-          </label>
+            </Select>
+          </FormField>
+          <FormField
+            label="Judul"
+            htmlFor="notification-title"
+            required
+            className="sm:col-span-2"
+          >
+            <Input id="notification-title" name="title" required />
+          </FormField>
+          <FormField
+            label="Pesan"
+            htmlFor="notification-message"
+            required
+            className="sm:col-span-2"
+          >
+            <Textarea id="notification-message" name="message" required />
+          </FormField>
           <Button className="sm:col-span-2">Kirim notifikasi</Button>
         </form>
       )}

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { loginAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
+import { Alert } from "@/components/ui/alert";
 
 export const instant = false;
 
@@ -25,34 +28,32 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <Card className="w-full max-w-md">
-        <p className="text-sm font-semibold text-forest/60">PETORA</p>
+        <p className="text-sm font-semibold text-muted">PETORA</p>
         <h1 className="mt-2 text-3xl font-semibold text-forest">Masuk</h1>
         {error && (
-          <p role="alert" className="mt-4 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-4">
             {error}
-          </p>
+          </Alert>
         )}
         <form action={loginAction} className="mt-8 space-y-5">
-          <label className="block text-sm font-medium text-forest">
-            Email
-            <input
+          <FormField label="Email" htmlFor="email" required>
+            <Input
+              id="email"
               name="email"
               type="email"
               autoComplete="email"
               required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
             />
-          </label>
-          <label className="block text-sm font-medium text-forest">
-            Password
-            <input
+          </FormField>
+          <FormField label="Password" htmlFor="password" required>
+            <Input
+              id="password"
               name="password"
               type="password"
               autoComplete="current-password"
               required
-              className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
             />
-          </label>
+          </FormField>
           <Button className="w-full">Masuk</Button>
         </form>
         <Link

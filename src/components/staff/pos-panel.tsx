@@ -1,5 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { prisma } from "@/lib/db";
 import {
   cancelSaleAction,
@@ -36,23 +40,23 @@ export async function StaffPosPanel({
   return (
     <div className="mt-8 space-y-8">
       {saleError && (
-        <p role="alert" className="text-sm font-medium text-red-700">
+        <Alert variant="danger">
           {saleError === "invalid"
             ? "Periksa produk, jumlah, dan metode pembayaran."
             : saleError === "stock"
               ? "Stok tidak mencukupi untuk penjualan."
               : "Penjualan gagal diproses."}
-        </p>
+        </Alert>
       )}
       {saleCreated && (
-        <p role="status" className="text-sm font-medium text-forest">
+        <Alert variant="success">
           Penjualan berhasil dibuat dan stok diperbarui.
-        </p>
+        </Alert>
       )}
       {saleRefunded && (
-        <p role="status" className="text-sm font-medium text-forest">
+        <Alert variant="success">
           Penjualan berhasil direfund dan stok dikembalikan.
-        </p>
+        </Alert>
       )}
 
       <Card>
@@ -65,47 +69,48 @@ export async function StaffPosPanel({
           <form action={createSaleAction} className="mt-6 space-y-5">
             {[0, 1].map((index) => (
               <div key={index} className="grid gap-5 sm:grid-cols-2">
-                <label className="block text-sm font-medium text-forest">
-                  Produk {index + 1}
-                  <select
-                    name="productId"
-                    required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                  >
+                <FormField
+                  label={`Produk ${index + 1}`}
+                  htmlFor={`pos-product-${index}`}
+                  required
+                >
+                  <Select id={`pos-product-${index}`} name="productId" required>
                     {products.map((product) => (
                       <option key={product.id} value={product.id}>
                         {product.name} · Rp{product.salePrice.toString()} · stok{" "}
                         {product.stockQuantity}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label className="block text-sm font-medium text-forest">
-                  Jumlah {index + 1}
-                  <input
+                  </Select>
+                </FormField>
+                <FormField
+                  label={`Jumlah ${index + 1}`}
+                  htmlFor={`pos-quantity-${index}`}
+                  required
+                >
+                  <Input
+                    id={`pos-quantity-${index}`}
                     name="quantity"
                     type="number"
                     min="1"
                     required
-                    className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                   />
-                </label>
+                </FormField>
               </div>
             ))}
-            <label className="block text-sm font-medium text-forest">
-              Metode pembayaran
-              <select
-                name="paymentMethod"
-                required
-                className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-              >
+            <FormField
+              label="Metode pembayaran"
+              htmlFor="pos-payment-method"
+              required
+            >
+              <Select id="pos-payment-method" name="paymentMethod" required>
                 <option value="CASH">Tunai</option>
                 <option value="CARD">Kartu</option>
                 <option value="TRANSFER">Transfer</option>
                 <option value="QRIS">QRIS</option>
                 <option value="OTHER">Lainnya</option>
-              </select>
-            </label>
+              </Select>
+            </FormField>
             <Button className="w-full">Proses penjualan</Button>
           </form>
         )}
@@ -138,10 +143,7 @@ export async function StaffPosPanel({
                 )}
                 {sale.status === "PENDING" &&
                   sale.payments.find((payment) => payment.idempotencyKey) && (
-                    <form
-                      action={confirmPaymentAction}
-                      className="mt-4"
-                    >
+                    <form action={confirmPaymentAction} className="mt-4">
                       <input
                         type="hidden"
                         name="idempotencyKey"

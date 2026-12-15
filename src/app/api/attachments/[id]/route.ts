@@ -16,7 +16,9 @@ export async function GET(
   }
   const attachment = await prisma.petAttachment.findUnique({
     where: { id },
-    include: { pet: { include: { customerProfile: { include: { user: true } } } } },
+    include: {
+      pet: { include: { customerProfile: { include: { user: true } } } },
+    },
   });
   if (!attachment) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
@@ -28,10 +30,17 @@ export async function GET(
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
   const storageDir = process.env.STORAGE_DIR ?? "./storage";
-  const filePath = path.join(storageDir, attachment.storageKey);
+  const filePath = path.join(
+    /* turbopackIgnore: true */
+    storageDir,
+    attachment.storageKey,
+  );
   let content: Buffer;
   try {
-    content = await readFile(filePath);
+    content = await readFile(
+      /* turbopackIgnore: true */
+      filePath,
+    );
   } catch {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }

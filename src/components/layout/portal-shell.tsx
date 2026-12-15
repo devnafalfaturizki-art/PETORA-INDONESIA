@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutDashboard, PawPrint } from "lucide-react";
+import { BarChart3, LayoutDashboard, PawPrint, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { logoutAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,21 @@ export function PortalShell({
   children: ReactNode;
 }) {
   const copy = portalCopy[role];
+  const navigation = [
+    { href: copy.href, label: "Dashboard", icon: LayoutDashboard },
+    ...(role === "OWNER" && permissions.includes("reports.view")
+      ? [
+          {
+            href: "/admin/reports",
+            label: "Laporan & finance",
+            icon: BarChart3,
+          },
+        ]
+      : []),
+    ...(role === "OWNER" && permissions.includes("users.manage")
+      ? [{ href: "/admin/users", label: "User & Role", icon: UsersRound }]
+      : []),
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -49,24 +64,16 @@ export function PortalShell({
             <LayoutDashboard aria-hidden="true" className="size-5" />
             Dashboard
           </Link>
-          {role === "OWNER" && permissions.includes("reports.view") && (
+          {navigation.slice(1).map(({ href, label, icon: Icon }) => (
             <Link
-              href="/admin/reports"
+              key={href}
+              href={href}
               className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-sage hover:bg-white/10"
             >
-              <LayoutDashboard aria-hidden="true" className="size-5" />
-              Laporan & finance
+              <Icon aria-hidden="true" className="size-5" />
+              {label}
             </Link>
-          )}
-          {role === "OWNER" && permissions.includes("users.manage") && (
-            <Link
-              href="/admin/users"
-              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-sage hover:bg-white/10"
-            >
-              <LayoutDashboard aria-hidden="true" className="size-5" />
-              User & Role
-            </Link>
-          )}
+          ))}
         </nav>
       </aside>
 
@@ -74,7 +81,7 @@ export function PortalShell({
         <header className="border-b bg-paper px-6 py-4">
           <div className="mx-auto flex max-w-6xl items-center justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-forest/60">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted">
                 {copy.label}
               </p>
               <h1 className="text-xl font-semibold text-forest">
@@ -87,6 +94,21 @@ export function PortalShell({
               </Button>
             </form>
           </div>
+          <nav
+            aria-label="Navigasi portal mobile"
+            className="mx-auto mt-4 flex max-w-6xl gap-2 overflow-x-auto lg:hidden"
+          >
+            {navigation.map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex shrink-0 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-forest"
+              >
+                <Icon aria-hidden="true" className="size-4" />
+                {label}
+              </Link>
+            ))}
+          </nav>
         </header>
         <div className="mx-auto max-w-6xl p-6 lg:p-10">{children}</div>
       </main>

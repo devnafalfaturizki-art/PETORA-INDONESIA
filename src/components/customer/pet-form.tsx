@@ -1,4 +1,9 @@
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { FormField } from "@/components/ui/form-field";
 import { createPetAction, updatePetAction } from "@/features/pets/actions";
 
 type PetFormValues = {
@@ -28,106 +33,124 @@ export function PetForm({
     : "";
 
   return (
-    <section className="rounded-2xl border bg-paper p-6">
+    <Card>
       <h3 className="text-xl font-semibold text-forest">{title}</h3>
       <form action={action} className="mt-6 grid gap-5 sm:grid-cols-2">
         {pet && <input type="hidden" name="petId" value={pet.id} />}
-        <label className="text-sm font-medium text-forest">
-          Nama hewan
-          <input
+        <FormField
+          label="Nama hewan"
+          htmlFor={`pet-name-${pet?.id ?? "new"}`}
+          required
+        >
+          <Input
+            id={`pet-name-${pet?.id ?? "new"}`}
             name="name"
             required
             defaultValue={pet?.name}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
           />
-        </label>
-        <label className="text-sm font-medium text-forest">
-          Spesies
-          <input
+        </FormField>
+        <FormField
+          label="Spesies"
+          htmlFor={`pet-species-${pet?.id ?? "new"}`}
+          required
+        >
+          <Input
+            id={`pet-species-${pet?.id ?? "new"}`}
             name="species"
             required
             defaultValue={pet?.species}
             placeholder="Kucing, anjing, dan lain-lain"
-            className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
           />
-        </label>
-        <label className="text-sm font-medium text-forest">
-          Ras
-          <input
+        </FormField>
+        <FormField label="Ras" htmlFor={`pet-breed-${pet?.id ?? "new"}`}>
+          <Input
+            id={`pet-breed-${pet?.id ?? "new"}`}
             name="breed"
             defaultValue={pet?.breed ?? ""}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
           />
-        </label>
-        <label className="text-sm font-medium text-forest">
-          Jenis kelamin
-          <select
+        </FormField>
+        <FormField
+          label="Jenis kelamin"
+          htmlFor={`pet-sex-${pet?.id ?? "new"}`}
+        >
+          <Select
+            id={`pet-sex-${pet?.id ?? "new"}`}
             name="sex"
             defaultValue={pet?.sex ?? "UNKNOWN"}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
           >
             <option value="UNKNOWN">Tidak diketahui</option>
             <option value="MALE">Jantan</option>
             <option value="FEMALE">Betina</option>
-          </select>
-        </label>
-        <label className="text-sm font-medium text-forest">
-          Tanggal lahir
-          <input
+          </Select>
+        </FormField>
+        <FormField
+          label="Tanggal lahir"
+          htmlFor={`pet-birth-${pet?.id ?? "new"}`}
+        >
+          <Input
+            id={`pet-birth-${pet?.id ?? "new"}`}
             name="birthDate"
             type="date"
             defaultValue={birthDate}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
           />
-        </label>
-        <label className="text-sm font-medium text-forest">
-          Berat (kg)
-          <input
+        </FormField>
+        <FormField
+          label="Berat (kg)"
+          htmlFor={`pet-weight-${pet?.id ?? "new"}`}
+        >
+          <Input
+            id={`pet-weight-${pet?.id ?? "new"}`}
             name="weightKg"
             type="number"
             min="0.01"
             max="1000"
             step="0.01"
             defaultValue={pet?.weightKg?.toString()}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
           />
-        </label>
-        <label className="text-sm font-medium text-forest">
-          Warna
-          <input
+        </FormField>
+        <FormField label="Warna" htmlFor={`pet-color-${pet?.id ?? "new"}`}>
+          <Input
+            id={`pet-color-${pet?.id ?? "new"}`}
             name="color"
             defaultValue={pet?.color ?? ""}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
           />
-        </label>
-        <label className="text-sm font-medium text-forest">
-          Microchip ID
-          <input
+        </FormField>
+        <FormField
+          label="Microchip ID"
+          htmlFor={`pet-microchip-${pet?.id ?? "new"}`}
+        >
+          <Input
+            id={`pet-microchip-${pet?.id ?? "new"}`}
             name="microchipId"
             defaultValue={pet?.microchipId ?? ""}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
           />
-        </label>
-        <label className="text-sm font-medium text-forest sm:col-span-2">
-          Alergi
-          <textarea
+        </FormField>
+        <FormField
+          label="Alergi"
+          htmlFor={`pet-allergies-${pet?.id ?? "new"}`}
+          className="sm:col-span-2"
+        >
+          <Textarea
+            id={`pet-allergies-${pet?.id ?? "new"}`}
             name="allergies"
             defaultValue={pet?.allergies ?? ""}
-            className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
           />
-        </label>
-        <label className="text-sm font-medium text-forest sm:col-span-2">
-          Catatan khusus
-          <textarea
+        </FormField>
+        <FormField
+          label="Catatan khusus"
+          htmlFor={`pet-notes-${pet?.id ?? "new"}`}
+          className="sm:col-span-2"
+        >
+          <Textarea
+            id={`pet-notes-${pet?.id ?? "new"}`}
             name="notes"
             defaultValue={pet?.notes ?? ""}
-            className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
           />
-        </label>
+        </FormField>
         <Button className="sm:col-span-2">
           {pet ? "Simpan perubahan" : "Tambah hewan"}
         </Button>
       </form>
-    </section>
+    </Card>
   );
 }

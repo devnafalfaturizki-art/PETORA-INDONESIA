@@ -1,7 +1,7 @@
 # Production Readiness — 15 Desember 2026
 
-Status: **belum siap produksi** pada beberapa titik karena E2E, Docker
-image build, dan backup/restore drill belum dapat dijalankan penuh.
+Status: **belum siap produksi** pada beberapa titik karena E2E alur POS
+dan suite integration domain lain belum dapat dijalankan penuh.
 
 ## Yang sudah berfungsi (berdasarkan kode)
 
@@ -25,6 +25,13 @@ image build, dan backup/restore drill belum dapat dijalankan penuh.
   dan archive product.
 - Dashboard/laporan hanya menghitung transaksi dengan payment
   `VERIFIED`.
+- Production Docker image berhasil dibangun dan dijalankan dengan
+  PostgreSQL 17.
+- E2E setup wizard dan login owner berhasil pada production image.
+- Backup/restore drill berhasil memulihkan marker database.
+- Update QA berhasil mempertahankan marker dan volume database.
+- Backup verification menerima prefix backup dan memverifikasi dump,
+  manifest, serta checksum.
 
 ## Known limitations
 
@@ -47,8 +54,7 @@ image build, dan backup/restore drill belum dapat dijalankan penuh.
   aksi `updateBusinessProfileAction`.
 - Column `Notification.metadata` ditambahkan (migrasi
   `20261212110000_notification_metadata`) untuk dedupe reminder.
-- Backup/restore file dan restore drill memerlukan Docker.
-- E2E tidak tersedia.
+- E2E alur POS → pembayaran → refund belum tersedia.
 
 ## Remaining risks
 

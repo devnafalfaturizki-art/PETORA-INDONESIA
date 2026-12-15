@@ -15,6 +15,14 @@ import { OperationsPanel } from "@/components/staff/operations-panel";
 import { StaffPosPanel } from "@/components/staff/pos-panel";
 import { formatDateTime } from "@/lib/date";
 import { getEnabledModules } from "@/lib/modules";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Alert } from "@/components/ui/alert";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 export const instant = false;
 
@@ -94,10 +102,11 @@ export default async function StaffPage({
     return (
       <PortalShell role="STAFF" permissions={session.permissions}>
         <section>
-          <p className="text-sm font-semibold text-forest/60">POS</p>
-          <h2 className="mt-2 text-3xl font-semibold text-forest">
-            Penjualan petshop
-          </h2>
+          <PageHeader
+            eyebrow="POS"
+            title="Penjualan petshop"
+            description="Kelola penjualan, pembayaran, refund, dan pembatalan."
+          />
           <StaffPosPanel
             saleError={params.saleError}
             saleCreated={params.saleCreated}
@@ -120,26 +129,27 @@ export default async function StaffPage({
     return (
       <PortalShell role="STAFF" permissions={session.permissions}>
         <section>
-          <p className="text-sm font-semibold text-forest/60">Grooming</p>
-          <h2 className="mt-2 text-3xl font-semibold text-forest">
-            Pekerjaan grooming
-          </h2>
+          <PageHeader
+            eyebrow="Grooming"
+            title="Pekerjaan grooming"
+            description="Kelola jadwal dan status pekerjaan grooming."
+          />
           {params.operationError && (
-            <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+            <Alert variant="danger" className="mt-6">
               {params.operationError === "transition"
                 ? "Perubahan status tidak diperbolehkan."
                 : "Terjadi gangguan sistem."}
-            </p>
+            </Alert>
           )}
           {params.operationCreated && (
-            <p role="status" className="mt-6 text-sm font-medium text-forest">
+            <Alert variant="success" className="mt-6">
               Pekerjaan grooming berhasil dibuat.
-            </p>
+            </Alert>
           )}
           {params.operationUpdated && (
-            <p role="status" className="mt-6 text-sm font-medium text-forest">
+            <Alert variant="success" className="mt-6">
               Status grooming diperbarui.
-            </p>
+            </Alert>
           )}
           <OperationsPanel role="GROOMER" />
         </section>
@@ -166,10 +176,11 @@ export default async function StaffPage({
     return (
       <PortalShell role="STAFF" permissions={session.permissions}>
         <section>
-          <p className="text-sm font-semibold text-forest/60">Rawat inap</p>
-          <h2 className="mt-2 text-3xl font-semibold text-forest">
-            Monitoring pasien
-          </h2>
+          <PageHeader
+            eyebrow="Rawat inap"
+            title="Monitoring pasien"
+            description="Kelola admisi, monitoring, dan status pulang pasien."
+          />
           <OperationsPanel role="VETERINARIAN" />
         </section>
       </PortalShell>
@@ -232,29 +243,30 @@ export default async function StaffPage({
   return (
     <PortalShell role="STAFF" permissions={session.permissions}>
       <section>
-        <p className="text-sm font-semibold text-forest/60">Dashboard</p>
-        <h2 className="mt-2 text-3xl font-semibold text-forest">
-          Jadwal dan tugas
-        </h2>
+        <PageHeader
+          eyebrow="Dashboard"
+          title="Jadwal dan tugas"
+          description="Kelola appointment, rekam medis, vaksinasi, dan operasi klinik."
+        />
         {error && (
-          <p role="alert" className="mt-6 text-sm font-medium text-red-700">
+          <Alert variant="danger" className="mt-6">
             {error}
-          </p>
+          </Alert>
         )}
         {params.appointmentUpdated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Status appointment diperbarui.
-          </p>
+          </Alert>
         )}
         {params.recordCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Rekam medis berhasil dibuat.
-          </p>
+          </Alert>
         )}
         {params.vaccinationCreated && (
-          <p role="status" className="mt-6 text-sm font-medium text-forest">
+          <Alert variant="success" className="mt-6">
             Vaksinasi berhasil dicatat.
-          </p>
+          </Alert>
         )}
 
         {canManageAppointments && unassignedAppointments.length > 0 && (
@@ -283,20 +295,23 @@ export default async function StaffPage({
                       name="appointmentId"
                       value={appointment.id}
                     />
-                    <label className="text-sm font-medium text-forest">
-                      Dokter
-                      <select
+                    <FormField
+                      label="Dokter"
+                      htmlFor={`assign-vet-${appointment.id}`}
+                      required
+                    >
+                      <Select
+                        id={`assign-vet-${appointment.id}`}
                         name="veterinarianProfileId"
                         required
-                        className="mt-1 min-h-11 rounded-xl border bg-white px-4"
                       >
                         {veterinarians.map((vet) => (
                           <option key={vet.id} value={vet.id}>
                             {vet.userId}
                           </option>
                         ))}
-                      </select>
-                    </label>
+                      </Select>
+                    </FormField>
                     <Button type="submit">Tugaskan dokter</Button>
                   </form>
                 </Card>
@@ -306,9 +321,11 @@ export default async function StaffPage({
         )}
 
         {appointments.length === 0 ? (
-          <Card className="mt-8">
-            <p className="font-semibold text-forest">Belum ada jadwal</p>
-          </Card>
+          <EmptyState
+            className="mt-8"
+            title="Belum ada jadwal"
+            description="Appointment yang sesuai dengan akses Anda akan tampil di sini."
+          />
         ) : (
           <div className="mt-8 grid gap-6">
             {appointments.map((appointment) => (
@@ -338,20 +355,22 @@ export default async function StaffPage({
                       name="appointmentId"
                       value={appointment.id}
                     />
-                    <label className="text-sm font-medium text-forest">
-                      Status
-                      <select
+                    <FormField
+                      label="Status"
+                      htmlFor={`appointment-status-${appointment.id}`}
+                    >
+                      <Select
+                        id={`appointment-status-${appointment.id}`}
                         name="status"
                         defaultValue={appointment.status}
-                        className="mt-2 min-h-11 rounded-xl border bg-white px-3"
                       >
                         {Object.entries(statusLabels).map(([value, label]) => (
                           <option key={value} value={value}>
                             {label}
                           </option>
                         ))}
-                      </select>
-                    </label>
+                      </Select>
+                    </FormField>
                     <Button type="submit" variant="secondary">
                       Simpan
                     </Button>
@@ -372,105 +391,129 @@ export default async function StaffPage({
                         name="appointmentId"
                         value={appointment.id}
                       />
-                      <label className="text-sm font-medium text-forest sm:col-span-2">
-                        Keluhan utama
-                        <textarea
+                      <FormField
+                        label="Keluhan utama"
+                        htmlFor={`chief-complaint-${appointment.id}`}
+                        required
+                        className="sm:col-span-2"
+                      >
+                        <Textarea
+                          id={`chief-complaint-${appointment.id}`}
                           name="chiefComplaint"
                           required
-                          className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest sm:col-span-2">
-                        Pemeriksaan
-                        <textarea
+                      </FormField>
+                      <FormField
+                        label="Pemeriksaan"
+                        htmlFor={`examination-${appointment.id}`}
+                        className="sm:col-span-2"
+                      >
+                        <Textarea
+                          id={`examination-${appointment.id}`}
                           name="examination"
-                          className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Berat (kg)
-                        <input
+                      </FormField>
+                      <FormField
+                        label="Berat (kg)"
+                        htmlFor={`weight-${appointment.id}`}
+                      >
+                        <Input
+                          id={`weight-${appointment.id}`}
                           name="weightKg"
                           type="number"
                           step="0.01"
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Suhu (C)
-                        <input
+                      </FormField>
+                      <FormField
+                        label="Suhu (C)"
+                        htmlFor={`temperature-${appointment.id}`}
+                      >
+                        <Input
+                          id={`temperature-${appointment.id}`}
                           name="temperatureC"
                           type="number"
                           step="0.1"
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Detak jantung
-                        <input
+                      </FormField>
+                      <FormField
+                        label="Detak jantung"
+                        htmlFor={`heart-rate-${appointment.id}`}
+                      >
+                        <Input
+                          id={`heart-rate-${appointment.id}`}
                           name="heartRate"
                           type="number"
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Frekuensi napas
-                        <input
+                      </FormField>
+                      <FormField
+                        label="Frekuensi napas"
+                        htmlFor={`respiratory-rate-${appointment.id}`}
+                      >
+                        <Input
+                          id={`respiratory-rate-${appointment.id}`}
                           name="respiratoryRate"
                           type="number"
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Diagnosis
-                        <input
+                      </FormField>
+                      <FormField
+                        label="Diagnosis"
+                        htmlFor={`diagnosis-${appointment.id}`}
+                        required
+                      >
+                        <Input
+                          id={`diagnosis-${appointment.id}`}
                           name="diagnosis"
                           required
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Tindakan
-                        <input
+                      </FormField>
+                      <FormField
+                        label="Tindakan"
+                        htmlFor={`treatment-${appointment.id}`}
+                        required
+                      >
+                        <Input
+                          id={`treatment-${appointment.id}`}
                           name="treatment"
                           required
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Obat
-                        <input
+                      </FormField>
+                      <FormField
+                        label="Obat"
+                        htmlFor={`medication-${appointment.id}`}
+                      >
+                        <Input
+                          id={`medication-${appointment.id}`}
                           name="medication"
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest">
-                        Dosis
-                        <input
-                          name="dosage"
-                          className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                        />
-                      </label>
-                      <label className="text-sm font-medium text-forest sm:col-span-2">
-                        Instruksi penggunaan
-                        <textarea
+                      </FormField>
+                      <FormField
+                        label="Dosis"
+                        htmlFor={`dosage-${appointment.id}`}
+                      >
+                        <Input id={`dosage-${appointment.id}`} name="dosage" />
+                      </FormField>
+                      <FormField
+                        label="Instruksi penggunaan"
+                        htmlFor={`instructions-${appointment.id}`}
+                        className="sm:col-span-2"
+                      >
+                        <Textarea
+                          id={`instructions-${appointment.id}`}
                           name="instructions"
-                          className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
                         />
-                      </label>
-                      <label className="text-sm font-medium text-forest sm:col-span-2">
-                        Catatan dokter
-                        <textarea
+                      </FormField>
+                      <FormField
+                        label="Catatan dokter"
+                        htmlFor={`record-notes-${appointment.id}`}
+                        className="sm:col-span-2"
+                      >
+                        <Textarea
+                          id={`record-notes-${appointment.id}`}
                           name="notes"
-                          className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
                         />
-                      </label>
+                      </FormField>
                       <label className="flex items-center gap-3 text-sm font-medium text-forest sm:col-span-2">
-                        <input
-                          name="publishToCustomer"
-                          type="checkbox"
-                          className="size-5"
-                        />
+                        <Checkbox name="publishToCustomer" />
                         Tampilkan rekam medis ini kepada pelanggan
                       </label>
                       <Button className="sm:col-span-2">
@@ -492,65 +535,56 @@ export default async function StaffPage({
               action={createVaccinationRecordAction}
               className="mt-6 grid gap-5 sm:grid-cols-2"
             >
-              <label className="text-sm font-medium text-forest">
-                Hewan
-                <select
-                  name="petId"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                >
+              <FormField label="Hewan" htmlFor="vaccination-pet" required>
+                <Select id="vaccination-pet" name="petId" required>
                   {pets.map((pet) => (
                     <option key={pet.id} value={pet.id}>
                       {pet.name}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Vaksin
-                <select
-                  name="vaccineId"
-                  required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                >
+                </Select>
+              </FormField>
+              <FormField label="Vaksin" htmlFor="vaccination-vaccine" required>
+                <Select id="vaccination-vaccine" name="vaccineId" required>
                   {vaccines.map((vaccine) => (
                     <option key={vaccine.id} value={vaccine.id}>
                       {vaccine.name}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Tanggal pemberian
-                <input
+                </Select>
+              </FormField>
+              <FormField
+                label="Tanggal pemberian"
+                htmlFor="vaccination-administered-at"
+                required
+              >
+                <Input
+                  id="vaccination-administered-at"
                   name="administeredAt"
                   type="datetime-local"
                   required
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Batch/lot
-                <input
-                  name="batchNumber"
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
-                />
-              </label>
-              <label className="text-sm font-medium text-forest">
-                Jadwal berikutnya
-                <input
+              </FormField>
+              <FormField label="Batch/lot" htmlFor="vaccination-batch">
+                <Input id="vaccination-batch" name="batchNumber" />
+              </FormField>
+              <FormField
+                label="Jadwal berikutnya"
+                htmlFor="vaccination-next-due"
+              >
+                <Input
+                  id="vaccination-next-due"
                   name="nextDueAt"
                   type="datetime-local"
-                  className="mt-2 min-h-11 w-full rounded-xl border bg-white px-4"
                 />
-              </label>
-              <label className="text-sm font-medium text-forest sm:col-span-2">
-                Catatan
-                <textarea
-                  name="notes"
-                  className="mt-2 min-h-24 w-full rounded-xl border bg-white px-4 py-3"
-                />
-              </label>
+              </FormField>
+              <FormField
+                label="Catatan"
+                htmlFor="vaccination-notes"
+                className="sm:col-span-2"
+              >
+                <Textarea id="vaccination-notes" name="notes" />
+              </FormField>
               <Button className="sm:col-span-2">Simpan vaksinasi</Button>
             </form>
           </Card>
