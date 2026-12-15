@@ -6,14 +6,20 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import {
   assignAppointmentDoctorAction,
+  rescheduleAppointmentAction,
   updateAppointmentStatusAction,
 } from "@/features/appointments/actions";
 import { findUnassignedAppointments } from "@/features/appointments/assignment";
+import { getDailyAppointmentQueue } from "@/features/appointments/queue";
+import {
+  buildAppointmentWhere,
+  parseAppointmentFilters,
+} from "@/features/appointments/filter";
 import { createMedicalRecordAction } from "@/features/clinical/actions";
 import { createVaccinationRecordAction } from "@/features/vaccinations/actions";
 import { OperationsPanel } from "@/components/staff/operations-panel";
 import { StaffPosPanel } from "@/components/staff/pos-panel";
-import { formatDateTime } from "@/lib/date";
+import { formatDateTime, formatDateTimeLocal } from "@/lib/date";
 import { getEnabledModules } from "@/lib/modules";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -23,6 +29,13 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { StatCard } from "@/components/ui/stat-card";
+import {
+  ClipboardClock,
+  CircleCheck,
+  Stethoscope,
+  UserCheck,
+} from "lucide-react";
 
 export const instant = false;
 
@@ -43,6 +56,9 @@ const errors: Record<string, string> = {
   status: "Appointment belum siap untuk rekam medis.",
   veterinarian: "Profil dokter belum tersedia.",
   forbidden: "Akun tidak memiliki akses ke data tersebut.",
+  conflict: "Jadwal baru bertabrakan dengan jadwal dokter.",
+  "not-found": "Appointment tidak ditemukan.",
+  reschedule: "Appointment tidak dapat dijadwalkan ulang pada status ini.",
 };
 
 function StaffModuleDisabled({
@@ -72,6 +88,11 @@ export default async function StaffPage({
   searchParams: Promise<{
     appointmentError?: string;
     appointmentUpdated?: string;
+    appointmentRescheduled?: string;
+    status?: string;
+    date?: string;
+    doctorId?: string;
+    q?: string;
     recordError?: string;
     recordCreated?: string;
     vaccinationError?: string;
@@ -79,6 +100,8 @@ export default async function StaffPage({
     saleError?: string;
     saleCreated?: string;
     saleRefunded?: string;
+    paymentConfirmed?: string;
+    saleCancelled?: string;
     operationError?: string;
     operationCreated?: string;
     operationUpdated?: string;
@@ -111,6 +134,8 @@ export default async function StaffPage({
             saleError={params.saleError}
             saleCreated={params.saleCreated}
             saleRefunded={params.saleRefunded}
+            paymentConfirmed={params.paymentConfirmed}
+            saleCancelled={params.saleCancelled}
           />
         </section>
       </PortalShell>
@@ -198,22 +223,38 @@ export default async function StaffPage({
   const canManageAppointments = session.permissions.includes(
     "appointments.manage",
   );
+  const filterResult = parseAppointmentFilters({
+    status: params.status,
+    date: params.date,
+    doctorId: params.doctorId,
+    q: params.q,
+  });
+  const businessProfile = await prisma.businessProfile.findFirst({
+    select: { timezone: true },
+  });
+  const timeZone = businessProfile?.timezone ?? "Asia/Jakarta";
+  const appointmentBaseWhere =
+    session.role === "VETERINARIAN"
+      ? { veterinarianProfileId: veterinarian?.id ?? "__none__" }
+      : {};
+  const appointmentWhere = buildAppointmentWhere(
+    filterResult.filters,
+    appointmentBaseWhere,
+    timeZone,
+  );
   const unassignedAppointments = canManageAppointments
     ? await findUnassignedAppointments(prisma)
     : [];
   const veterinarians = canManageAppointments
     ? await prisma.veterinarianProfile.findMany({
         where: { active: true },
-        select: { id: true, userId: true },
+        select: { id: true, user: { select: { name: true } } },
       })
     : [];
 
-  const [appointments, pets, vaccines] = await Promise.all([
+  const [appointments, pets, vaccines, queueSummary] = await Promise.all([
     prisma.appointment.findMany({
-      where:
-        session.role === "VETERINARIAN"
-          ? { veterinarianProfileId: veterinarian?.id ?? "__none__" }
-          : undefined,
+      where: appointmentWhere,
       include: {
         pet: { select: { id: true, name: true } },
         customerProfile: {
@@ -234,11 +275,13 @@ export default async function StaffPage({
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
+    getDailyAppointmentQueue(prisma, appointmentBaseWhere, timeZone),
   ]);
 
   const errorKey =
     params.appointmentError ?? params.recordError ?? params.vaccinationError;
   const error = errorKey ? errors[errorKey] : undefined;
+  const filterError = !filterResult.valid;
 
   return (
     <PortalShell role="STAFF" permissions={session.permissions}>
@@ -258,6 +301,17 @@ export default async function StaffPage({
             Status appointment diperbarui.
           </Alert>
         )}
+        {params.appointmentRescheduled && (
+          <Alert variant="success" className="mt-6">
+            Jadwal appointment berhasil diperbarui.
+          </Alert>
+        )}
+        {filterError && (
+          <Alert variant="danger" className="mt-6">
+            Filter appointment tidak valid. Periksa status, tanggal, dokter,
+            atau kata pencarian.
+          </Alert>
+        )}
         {params.recordCreated && (
           <Alert variant="success" className="mt-6">
             Rekam medis berhasil dibuat.
@@ -268,6 +322,92 @@ export default async function StaffPage({
             Vaksinasi berhasil dicatat.
           </Alert>
         )}
+
+        <Card className="mt-8">
+          <form
+            method="get"
+            className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            <FormField label="Cari" htmlFor="appointment-query">
+              <Input
+                id="appointment-query"
+                name="q"
+                defaultValue={params.q}
+                placeholder="Nama hewan, pelanggan, atau email"
+              />
+            </FormField>
+            <FormField label="Status" htmlFor="appointment-filter-status">
+              <Select
+                id="appointment-filter-status"
+                name="status"
+                defaultValue={params.status}
+              >
+                <option value="">Semua status</option>
+                {Object.entries(statusLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField label="Tanggal" htmlFor="appointment-filter-date">
+              <Input
+                id="appointment-filter-date"
+                name="date"
+                type="date"
+                defaultValue={params.date}
+              />
+            </FormField>
+            {session.role === "RECEPTIONIST" && (
+              <FormField label="Dokter" htmlFor="appointment-filter-doctor">
+                <Select
+                  id="appointment-filter-doctor"
+                  name="doctorId"
+                  defaultValue={params.doctorId}
+                >
+                  <option value="">Semua dokter</option>
+                  {veterinarians.map((vet) => (
+                    <option key={vet.id} value={vet.id}>
+                      {vet.user.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            )}
+            <div className="flex items-end gap-3 sm:col-span-2 xl:col-span-4">
+              <Button type="submit">Terapkan filter</Button>
+              <a
+                href="/staff"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border-subtle bg-white px-5 text-sm font-semibold text-text-primary shadow-sm transition-all duration-200 hover:bg-secondary-bg"
+              >
+                Reset
+              </a>
+            </div>
+          </form>
+        </Card>
+
+        <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Menunggu"
+            value={queueSummary.waiting}
+            icon={ClipboardClock}
+          />
+          <StatCard
+            label="Sudah check-in"
+            value={queueSummary.checkedIn}
+            icon={UserCheck}
+          />
+          <StatCard
+            label="Sedang diperiksa"
+            value={queueSummary.inProgress}
+            icon={Stethoscope}
+          />
+          <StatCard
+            label="Selesai"
+            value={queueSummary.completed}
+            icon={CircleCheck}
+          />
+        </section>
 
         {canManageAppointments && unassignedAppointments.length > 0 && (
           <section className="mt-8">
@@ -307,7 +447,7 @@ export default async function StaffPage({
                       >
                         {veterinarians.map((vet) => (
                           <option key={vet.id} value={vet.id}>
-                            {vet.userId}
+                            {vet.user.name}
                           </option>
                         ))}
                       </Select>
@@ -376,6 +516,40 @@ export default async function StaffPage({
                     </Button>
                   </form>
                 </div>
+
+                {canManageAppointments &&
+                  (appointment.status === "REQUESTED" ||
+                    appointment.status === "CONFIRMED") && (
+                    <form
+                      action={rescheduleAppointmentAction}
+                      className="mt-5 flex flex-col gap-4 border-t border-border-subtle pt-5 sm:flex-row sm:items-end"
+                    >
+                      <input
+                        type="hidden"
+                        name="appointmentId"
+                        value={appointment.id}
+                      />
+                      <FormField
+                        label="Jadwal baru"
+                        htmlFor={`appointment-reschedule-${appointment.id}`}
+                        required
+                        className="sm:flex-1"
+                      >
+                        <Input
+                          id={`appointment-reschedule-${appointment.id}`}
+                          name="scheduledAt"
+                          type="datetime-local"
+                          defaultValue={formatDateTimeLocal(
+                            appointment.scheduledAt,
+                          )}
+                          required
+                        />
+                      </FormField>
+                      <Button type="submit" variant="secondary">
+                        Jadwalkan ulang
+                      </Button>
+                    </form>
+                  )}
 
                 {session.role === "VETERINARIAN" &&
                   veterinarian?.active &&

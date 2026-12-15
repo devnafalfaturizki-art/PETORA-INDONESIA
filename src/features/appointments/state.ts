@@ -18,3 +18,18 @@ export function canTransitionAppointment(
 ) {
   return allowedTransitions[current].includes(next);
 }
+
+export function canRescheduleAppointment(current: AppointmentStatus) {
+  return current === "REQUESTED" || current === "CONFIRMED";
+}
+
+export function canCustomerCancelAppointment(
+  current: AppointmentStatus,
+  scheduledAt: Date,
+  now = new Date(),
+) {
+  return (
+    (current === "REQUESTED" || current === "CONFIRMED") &&
+    scheduledAt.getTime() > now.getTime()
+  );
+}

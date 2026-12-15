@@ -25,6 +25,10 @@
 
 - `.env` dikecualikan dari Git dan wajib permission `600`.
 - `SESSION_SECRET` dan credential PostgreSQL tidak masuk image.
+- `CRON_SECRET` hanya digunakan oleh scheduler internal dan tidak boleh
+  ditampilkan pada UI atau log.
+- Consent channel pelanggan disimpan per profil dan tidak boleh diubah oleh
+  akun lain. Destination email/phone tidak boleh ditampilkan pada log.
 - Database berada pada network internal Docker.
 - Upload menggunakan named volume `/app/uploads`.
 - Runtime container berjalan sebagai user non-root.

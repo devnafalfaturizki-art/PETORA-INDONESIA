@@ -5,7 +5,11 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requirePermissionForModule } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
-import { canTransitionAppointment } from "@/features/appointments/state";
+import {
+  canCustomerCancelAppointment,
+  canRescheduleAppointment,
+  canTransitionAppointment,
+} from "@/features/appointments/state";
 import {
   appointmentDurationMinutes,
   canStaffManageAppointment,
@@ -130,6 +134,98 @@ export async function createAppointmentAction(formData: FormData) {
   }
 
   redirect("/customer?appointmentCreated=1");
+}
+
+const cancelCustomerAppointmentSchema = z.object({
+  appointmentId: z.string().cuid(),
+});
+
+export async function cancelCustomerAppointmentAction(formData: FormData) {
+  const session = await requirePermissionForModule(
+    PERMISSIONS.CUSTOMER_PORTAL,
+    "clinic",
+  );
+  const parsed = cancelCustomerAppointmentSchema.safeParse({
+    appointmentId: formData.get("appointmentId"),
+  });
+  if (!parsed.success) {
+    redirect("/customer?appointmentError=appointment-invalid");
+  }
+
+  let profile;
+  try {
+    profile = await prisma.customerProfile.findUnique({
+      where: { userId: session.userId },
+      select: { id: true },
+    });
+  } catch (error) {
+    console.error("Customer profile lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?appointmentError=system");
+  }
+  if (!profile) redirect("/customer?appointmentError=profile");
+
+  let appointment;
+  try {
+    appointment = await prisma.appointment.findUnique({
+      where: { id: parsed.data.appointmentId },
+      select: {
+        customerProfileId: true,
+        status: true,
+        scheduledAt: true,
+      },
+    });
+  } catch (error) {
+    console.error("Customer appointment lookup failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?appointmentError=system");
+  }
+  if (!appointment) redirect("/customer?appointmentError=not-found");
+  if (appointment.customerProfileId !== profile.id) {
+    redirect("/customer?appointmentError=forbidden");
+  }
+  if (
+    !canCustomerCancelAppointment(appointment.status, appointment.scheduledAt)
+  ) {
+    redirect("/customer?appointmentError=transition");
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const updated = await tx.appointment.updateMany({
+        where: {
+          id: parsed.data.appointmentId,
+          status: appointment.status,
+        },
+        data: { status: "CANCELLED" },
+      });
+      if (updated.count !== 1) {
+        throw new Error("APPOINTMENT_STATUS_CONFLICT");
+      }
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "APPOINTMENT_CANCELLED_BY_CUSTOMER",
+          metadata: { appointmentId: parsed.data.appointmentId },
+        },
+      });
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "APPOINTMENT_STATUS_CONFLICT"
+    ) {
+      redirect("/customer?appointmentError=transition");
+    }
+    console.error("Customer appointment cancellation failed", {
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    redirect("/customer?appointmentError=system");
+  }
+
+  redirect("/customer?appointmentCancelled=1");
 }
 
 export async function updateAppointmentStatusAction(formData: FormData) {
@@ -369,6 +465,9 @@ export async function rescheduleAppointmentAction(formData: FormData) {
         include: { services: { include: { service: true } } },
       });
       if (!appointment) throw new Error("APPOINTMENT_NOT_FOUND");
+      if (!canRescheduleAppointment(appointment.status)) {
+        throw new Error("APPOINTMENT_NOT_RESCHEDULABLE");
+      }
       const start = parsed.data.scheduledAt;
       const end = new Date(
         start.getTime() + appointmentDurationMinutes(appointment) * 60_000,
@@ -383,10 +482,16 @@ export async function rescheduleAppointmentAction(formData: FormData) {
         );
         if (conflict) throw new Error("DOCTOR_CONFLICT");
       }
-      await tx.appointment.update({
-        where: { id: appointment.id },
+      const updated = await tx.appointment.updateMany({
+        where: {
+          id: appointment.id,
+          status: appointment.status,
+        },
         data: { scheduledAt: start },
       });
+      if (updated.count !== 1) {
+        throw new Error("APPOINTMENT_STATUS_CONFLICT");
+      }
       await tx.auditLog.create({
         data: {
           actorId: session.userId,
@@ -401,6 +506,13 @@ export async function rescheduleAppointmentAction(formData: FormData) {
     }
     if (error instanceof Error && error.message === "APPOINTMENT_NOT_FOUND") {
       redirect("/staff?appointmentError=not-found");
+    }
+    if (
+      error instanceof Error &&
+      (error.message === "APPOINTMENT_NOT_RESCHEDULABLE" ||
+        error.message === "APPOINTMENT_STATUS_CONFLICT")
+    ) {
+      redirect("/staff?appointmentError=reschedule");
     }
     console.error("Appointment reschedule failed", {
       error: error instanceof Error ? error.name : "UnknownError",

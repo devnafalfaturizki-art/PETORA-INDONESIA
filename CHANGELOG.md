@@ -1,5 +1,28 @@
 # Changelog
 
+## Belum dirilis
+
+### Operasional
+
+- Pelanggan dapat membatalkan appointment miliknya jika masih
+  `REQUESTED`/`CONFIRMED` dan jadwal belum berlangsung.
+- Staff dapat menjadwalkan ulang appointment `REQUESTED`/`CONFIRMED`
+  dengan pemeriksaan konflik jadwal dokter.
+- Pembatalan dan reschedule memiliki audit log serta guard concurrent
+  update.
+- Staff dapat memfilter appointment berdasarkan pencarian, status,
+  tanggal, dan dokter.
+- Staff dapat melihat ringkasan antrean harian berdasarkan status
+  appointment aktual.
+- Admin dapat mengonfigurasi pengingat appointment/vaksin dan menjalankan
+  sweep manual untuk membuat notifikasi pelanggan.
+- Scheduler internal pengingat dilindungi `CRON_SECRET` dan menjalankan
+  sweep dengan advisory lock.
+- Pelanggan dapat mengatur consent email/WhatsApp; reminder membuat
+  notification outbox provider-agnostic untuk channel yang disetujui.
+- POS mendukung cart multi-item, diskon, pajak, dan reservation stok
+  atomik untuk menghindari overselling.
+
 ## 0.1.0
 
 Rilis awal PETORA INDONESIA.

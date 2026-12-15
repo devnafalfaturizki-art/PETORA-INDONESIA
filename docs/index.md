@@ -8,6 +8,8 @@ pengguna dan operasi.
 
 - [README utama](../README.md) - gambaran produk dan perintah cepat.
 - [Arsitektur](./architecture.md) - komponen, alur, data, dan batas sistem.
+- [Roadmap fitur operasional](./operational-roadmap.md) - prioritas,
+  aturan bisnis, dan kriteria penerimaan fitur berikutnya.
 - [Instalasi production](./installation.md) - Docker, environment, HTTPS,
   dan setup awal.
 - [Backup dan restore](./backup-restore.md) - backup database, restore,

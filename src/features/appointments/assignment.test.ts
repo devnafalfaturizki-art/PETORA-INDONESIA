@@ -61,7 +61,11 @@ describe("canStaffManageAppointment", () => {
     ).toBe(false);
     expect(
       canStaffManageAppointment(
-        { role: "VETERINARIAN", permissions: [] },
+        {
+          role: "VETERINARIAN",
+          permissions: [],
+          veterinarianProfileId: "vet-1",
+        },
         { veterinarianProfileId: "vet-1" },
       ),
     ).toBe(true);

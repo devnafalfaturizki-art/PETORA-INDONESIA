@@ -57,6 +57,7 @@ Prisma validation, build, Docker image build, dan validasi Compose.
 ## Dokumentasi
 
 - [Arsitektur](./docs/architecture.md)
+- [Roadmap fitur operasional](./docs/operational-roadmap.md)
 - [Admin / Owner](./docs/user-admin.md)
 - [Dokter / Staff](./docs/user-clinical.md)
 - [Pelanggan](./docs/user-customer.md)

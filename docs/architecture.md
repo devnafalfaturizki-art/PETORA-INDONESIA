@@ -78,6 +78,42 @@ Skema dibagi per domain:
   dan audit dalam transaksi.
 - Pesanan pelanggan: sale/payment/movement dalam transaksi.
 
+POS menggunakan reservation stok atomik, status guard untuk
+payment/cancel/refund, dan inventory movement untuk perubahan stok.
+
+## Roadmap operasional aktif
+
+Prioritas berikutnya adalah appointment cancellation/rescheduling:
+
+- Pelanggan dapat membatalkan appointment miliknya jika status masih
+  `REQUESTED` atau `CONFIRMED` dan jadwal berada di masa depan.
+- Staff dapat menjadwalkan ulang appointment `REQUESTED` atau `CONFIRMED`
+  ke waktu masa depan.
+- Reschedule mempertahankan status appointment dan memeriksa konflik
+  jadwal dokter.
+- Pembatalan dan reschedule dijalankan atomik dengan audit log.
+
+Detail aturan dan kriteria penerimaan tersedia di
+[Roadmap Fitur Operasional](./operational-roadmap.md).
+
+Appointment search/filter dijalankan di server dengan Prisma
+`AppointmentWhereInput`, mengikuti timezone bisnis dan pembatasan role.
+
+Dashboard antrean harian menggunakan `groupBy` Prisma untuk hari lokal
+bisnis, dengan status count dan pembatasan role.
+
+Pengingat appointment/vaksin memakai `SystemSetting` untuk konfigurasi,
+dedupe key pada `Notification`, dan sweep manual yang dapat dijalankan
+dengan permission settings.
+
+Scheduler internal menggunakan `POST /api/internal/reminders`, membandingkan
+`Authorization: Bearer` dengan `CRON_SECRET`, dan menjalankan sweep dengan
+PostgreSQL advisory lock.
+
+Notification outbox bersifat provider-agnostic. Consent pelanggan
+menentukan channel email/WhatsApp, dan delivery dibuat sebagai `PENDING`
+hingga provider eksternal dikonfigurasi.
+
 ## Keamanan
 
 - Password bcrypt cost 12.

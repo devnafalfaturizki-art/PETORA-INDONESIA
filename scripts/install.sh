@@ -33,6 +33,13 @@ else
   sed -i "s|^SESSION_SECRET=.*|SESSION_SECRET=\"$secret\"|" .env
 fi
 
+if ! grep -q '^CRON_SECRET="replace-with-' .env; then
+  :
+else
+  cron_secret="$(openssl rand -hex 48)"
+  sed -i "s|^CRON_SECRET=.*|CRON_SECRET=\"$cron_secret\"|" .env
+fi
+
 if ! grep -q '^POSTGRES_PASSWORD="change-me"' .env; then
   :
 else

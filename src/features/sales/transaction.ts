@@ -22,6 +22,17 @@ export type ParsedSaleForm = {
   idempotencyKey?: string;
 };
 
+export function aggregateSaleItems(items: readonly SaleItemInput[]) {
+  const quantities = new Map<string, number>();
+  for (const item of items) {
+    quantities.set(
+      item.productId,
+      (quantities.get(item.productId) ?? 0) + item.quantity,
+    );
+  }
+  return quantities;
+}
+
 export class SaleFormError extends Error {
   constructor(message: string) {
     super(message);
@@ -52,10 +63,17 @@ export function parseSaleForm(formData: FormData): ParsedSaleForm {
 
   const discountRaw = formData.get("discount");
   const taxRaw = formData.get("tax");
-  const discountValue = typeof discountRaw === "string" && discountRaw !== "" ? discountRaw : "0";
+  const discountValue =
+    typeof discountRaw === "string" && discountRaw !== "" ? discountRaw : "0";
   const taxValue = typeof taxRaw === "string" && taxRaw !== "" ? taxRaw : "0";
-  const discount = new Prisma.Decimal(discountValue);
-  const tax = new Prisma.Decimal(taxValue);
+  let discount: Prisma.Decimal;
+  let tax: Prisma.Decimal;
+  try {
+    discount = new Prisma.Decimal(discountValue);
+    tax = new Prisma.Decimal(taxValue);
+  } catch {
+    throw new SaleFormError("INVALID_AMOUNT");
+  }
   if (discount.isNaN() || tax.isNaN() || discount.lt(0) || tax.lt(0)) {
     throw new SaleFormError("INVALID_AMOUNT");
   }
@@ -84,17 +102,21 @@ export async function createSaleTransaction(
   customerProfileId?: string,
 ) {
   const parsed = parseSaleForm(formData);
+  const paymentIdempotencyKey = parsed.idempotencyKey ?? crypto.randomUUID();
 
   // Validate items against products and available (unreserved) stock.
   // Aggregate quantity per productId.
-  const qtyByProduct = new Map<string, number>();
-  for (const item of parsed.items) {
-    qtyByProduct.set(item.productId, (qtyByProduct.get(item.productId) ?? 0) + item.quantity);
-  }
+  const qtyByProduct = aggregateSaleItems(parsed.items);
 
   const products = new Map<
     string,
-    { id: string; active: boolean; salePrice: Prisma.Decimal; stockQuantity: number; reservedQuantity: number }
+    {
+      id: string;
+      active: boolean;
+      salePrice: Prisma.Decimal;
+      stockQuantity: number;
+      reservedQuantity: number;
+    }
   >();
   for (const [productId, qty] of qtyByProduct) {
     const product = await tx.product.findUnique({
@@ -112,25 +134,13 @@ export async function createSaleTransaction(
       throw new Error("INSUFFICIENT_STOCK");
     }
     products.set(productId, product);
-    // Atomic reservation update.
-    const updated = await tx.product.updateMany({
-      where: {
-        id: productId,
-        stockQuantity: { gte: product.reservedQuantity + qty },
-      },
-      data: { reservedQuantity: { increment: qty } },
-    });
-    // fallback condition using raw subtraction not expressible; check rows
-    if (updated.count !== 1) {
-      // verify via raw condition
-      const raw = await tx.$executeRaw`
-        UPDATE "Product"
-        SET "reservedQuantity" = "reservedQuantity" + ${qty}
-        WHERE "id" = ${productId}
-          AND "stockQuantity" - "reservedQuantity" >= ${qty}
-      `;
-      if (raw !== 1) throw new Error("INSUFFICIENT_STOCK");
-    }
+    const updated = await tx.$executeRaw`
+      UPDATE "products"
+      SET "reservedQuantity" = "reservedQuantity" + ${qty}
+      WHERE "id" = ${productId}
+        AND "stockQuantity" - "reservedQuantity" >= ${qty}
+    `;
+    if (updated !== 1) throw new Error("INSUFFICIENT_STOCK");
   }
 
   // Build totals.
@@ -174,12 +184,13 @@ export async function createSaleTransaction(
 
   // Idempotent payment creation.
   let payment;
-  if (parsed.idempotencyKey) {
+  if (paymentIdempotencyKey) {
     const existing = await tx.payment.findUnique({
-      where: { idempotencyKey: parsed.idempotencyKey },
+      where: { idempotencyKey: paymentIdempotencyKey },
     });
     if (existing) {
-      if (existing.saleId !== sale.id) throw new Error("IDEMPOTENCY_KEY_CONFLICT");
+      if (existing.saleId !== sale.id)
+        throw new Error("IDEMPOTENCY_KEY_CONFLICT");
       payment = existing;
     } else {
       payment = await tx.payment.create({
@@ -187,7 +198,7 @@ export async function createSaleTransaction(
           saleId: sale.id,
           method: parsed.paymentMethod,
           amount: total,
-          idempotencyKey: parsed.idempotencyKey,
+          idempotencyKey: paymentIdempotencyKey,
         },
       });
     }
@@ -212,10 +223,6 @@ export async function createSaleTransaction(
         expiresAt: new Date(Date.now() + RESERVATION_TTL_MS),
       },
     });
-    await tx.product.update({
-      where: { id: item.productId },
-      data: { reservedQuantity: { increment: item.quantity } },
-    });
   }
 
   await tx.saleHistory.create({
@@ -231,7 +238,7 @@ export async function createSaleTransaction(
       paymentId: payment.id,
       actorId: actor.userId,
       event: "PAYMENT_CREATED",
-      metadata: { saleId: sale.id, idempotencyKey: parsed.idempotencyKey ?? null },
+      metadata: { saleId: sale.id, idempotencyKey: paymentIdempotencyKey },
     },
   });
   await tx.auditLog.create({
@@ -254,12 +261,20 @@ export async function confirmPaymentTransaction(
     where: { idempotencyKey },
     include: { sale: { include: { reservations: true } } },
   });
-  if (!payment || payment.status !== "PENDING") throw new Error("PAYMENT_NOT_PENDING");
+  if (!payment || payment.status !== "PENDING")
+    throw new Error("PAYMENT_NOT_PENDING");
 
-  await tx.payment.update({
-    where: { id: payment.id },
-    data: { status: "VERIFIED", verifiedAt: new Date(), verifiedById: actor.userId },
+  const verifiedPayment = await tx.payment.updateMany({
+    where: { id: payment.id, status: "PENDING" },
+    data: {
+      status: "VERIFIED",
+      verifiedAt: new Date(),
+      verifiedById: actor.userId,
+    },
   });
+  if (verifiedPayment.count !== 1) {
+    throw new Error("PAYMENT_NOT_PENDING");
+  }
   await tx.paymentHistory.create({
     data: {
       paymentId: payment.id,
@@ -273,12 +288,13 @@ export async function confirmPaymentTransaction(
     where: { id: payment.saleId },
     include: { reservations: true },
   });
-  if (!sale || sale.status !== "PENDING") throw new Error("SALE_NOT_PAYMENT_PENDING");
+  if (!sale || sale.status !== "PENDING")
+    throw new Error("SALE_NOT_PAYMENT_PENDING");
   if (sale.reservations.some((r) => r.status === "RELEASED")) {
     throw new Error("SALE_RESERVATION_EXPIRED");
   }
-  await tx.sale.update({
-    where: { id: sale.id },
+  const completedSale = await tx.sale.updateMany({
+    where: { id: sale.id, status: "PENDING" },
     data: {
       status: "COMPLETED",
       orderStatus: "CONFIRMED",
@@ -286,6 +302,9 @@ export async function confirmPaymentTransaction(
       fulfilledAt: new Date(),
     },
   });
+  if (completedSale.count !== 1) {
+    throw new Error("SALE_NOT_PAYMENT_PENDING");
+  }
   await tx.saleHistory.create({
     data: {
       saleId: sale.id,
@@ -330,12 +349,13 @@ export async function refundSaleTransaction(
     where: { id: saleId },
     include: { items: true, payments: true, reservations: true },
   });
-  if (!sale || sale.status !== "COMPLETED") throw new Error("SALE_NOT_REFUNDABLE");
+  if (!sale || sale.status !== "COMPLETED")
+    throw new Error("SALE_NOT_REFUNDABLE");
   const payment = sale.payments.find((p) => p.status === "VERIFIED");
   if (!payment) throw new Error("SALE_NOT_REFUNDABLE");
 
-  await tx.sale.update({
-    where: { id: sale.id },
+  const refundedSale = await tx.sale.updateMany({
+    where: { id: sale.id, status: "COMPLETED" },
     data: {
       status: "REFUNDED",
       orderStatus: "REFUNDED",
@@ -343,10 +363,16 @@ export async function refundSaleTransaction(
       refundedAt: new Date(),
     },
   });
-  await tx.payment.update({
-    where: { id: payment.id },
+  if (refundedSale.count !== 1) {
+    throw new Error("SALE_NOT_REFUNDABLE");
+  }
+  const refundedPayment = await tx.payment.updateMany({
+    where: { id: payment.id, status: "VERIFIED" },
     data: { status: "REFUNDED" },
   });
+  if (refundedPayment.count !== 1) {
+    throw new Error("SALE_NOT_REFUNDABLE");
+  }
   await tx.paymentHistory.create({
     data: {
       paymentId: payment.id,
@@ -403,9 +429,10 @@ export async function cancelSaleTransaction(
     where: { id: saleId },
     include: { reservations: true },
   });
-  if (!sale || sale.status !== "PENDING") throw new Error("SALE_NOT_CANCELLABLE");
-  await tx.sale.update({
-    where: { id: sale.id },
+  if (!sale || sale.status !== "PENDING")
+    throw new Error("SALE_NOT_CANCELLABLE");
+  const cancelledSale = await tx.sale.updateMany({
+    where: { id: sale.id, status: "PENDING" },
     data: {
       status: "CANCELLED",
       orderStatus: "CANCELLED",
@@ -413,6 +440,9 @@ export async function cancelSaleTransaction(
       cancelledAt: new Date(),
     },
   });
+  if (cancelledSale.count !== 1) {
+    throw new Error("SALE_NOT_CANCELLABLE");
+  }
   for (const reservation of sale.reservations) {
     if (reservation.status !== "ACTIVE") continue;
     await tx.stockReservation.update({

@@ -10,6 +10,9 @@ Portal `/staff` menampilkan fungsi sesuai role:
 - **GROOMER**: pekerjaan grooming dan status.
 - **PETSHOP_STAFF**: POS, penjualan, dan refund.
 
+POS petshop mendukung beberapa produk, diskon, pajak, pembayaran,
+konfirmasi, pembatalan pending, dan refund.
+
 ## Appointment
 
 Status appointment mengikuti workflow:
@@ -17,6 +20,32 @@ Status appointment mengikuti workflow:
 `REQUESTED -> CONFIRMED -> CHECKED_IN -> IN_PROGRESS -> COMPLETED`
 
 Status `CANCELLED` dapat digunakan pada tahap yang masih diizinkan.
+
+Receptionist dan role dengan permission appointment dapat menjadwalkan
+ulang appointment `REQUESTED` atau `CONFIRMED`. Jadwal baru harus berada
+di masa depan dan tidak boleh bertabrakan dengan jadwal dokter yang sudah
+ditugaskan.
+
+Appointment yang sudah check-in, sedang diperiksa, selesai, atau dibatalkan
+tidak dapat dijadwalkan ulang.
+
+## Pencarian appointment
+
+Portal staff menyediakan filter server-side berdasarkan:
+
+- Kata pencarian nama hewan, nama pelanggan, atau email pelanggan.
+- Status appointment.
+- Tanggal jadwal.
+- Dokter untuk receptionist.
+
+Filter mengikuti timezone bisnis dan tidak memperluas hak akses role.
+
+## Dashboard antrean harian
+
+Portal staff menampilkan ringkasan antrean hari ini untuk status menunggu,
+check-in, sedang diperiksa, dan selesai. Ringkasan mengikuti timezone bisnis
+dan dibatasi sesuai role: veterinarian hanya melihat antrean miliknya,
+sedangkan receptionist melihat antrean operasional yang dapat dikelola.
 
 ## Rekam medis
 

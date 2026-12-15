@@ -50,19 +50,21 @@ model User {
 }
 
 model CustomerProfile {
-  id             String          @id @default(cuid())
-  userId         String          @unique
-  phone          String?
-  address        String?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  pets           Pet[]
-  appointments   Appointment[]
-  sales          Sale[]
-  notifications  Notification[]
-  groomingJobs   GroomingJob[]
-  inpatientStays InpatientStay[]
+  id                           String          @id @default(cuid())
+  userId                       String          @unique
+  phone                        String?
+  address                      String?
+  emailNotificationsEnabled    Boolean         @default(false)
+  whatsappNotificationsEnabled Boolean         @default(false)
+  createdAt                    DateTime        @default(now())
+  updatedAt                    DateTime        @updatedAt
+  user                         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pets                         Pet[]
+  appointments                 Appointment[]
+  sales                        Sale[]
+  notifications                Notification[]
+  groomingJobs                 GroomingJob[]
+  inpatientStays               InpatientStay[]
 
   @@map("customer_profiles")
 }
@@ -656,8 +658,21 @@ enum NotificationType {
   GENERAL
 }
 
+enum NotificationChannel {
+  EMAIL
+  WHATSAPP
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+
 model Notification {
-  id                String           @id @default(cuid())
+  id                String                 @id @default(cuid())
   customerProfileId String
   createdById       String
   type              NotificationType
@@ -665,14 +680,33 @@ model Notification {
   message           String
   readAt            DateTime?
   metadata          Json?
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
-  customerProfile   CustomerProfile  @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
-  createdBy         User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  customerProfile   CustomerProfile        @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+  createdBy         User                   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  deliveries        NotificationDelivery[]
 
   @@index([customerProfileId, createdAt])
   @@index([customerProfileId, readAt])
   @@map("notifications")
+}
+
+model NotificationDelivery {
+  id             String                     @id @default(cuid())
+  notificationId String
+  channel        NotificationChannel
+  destination    String
+  status         NotificationDeliveryStatus @default(PENDING)
+  attempts       Int                        @default(0)
+  lastError      String?
+  sentAt         DateTime?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+  notification   Notification               @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channel])
+  @@index([status, createdAt])
+  @@map("notification_deliveries")
 }
 
 model PetAttachment {
@@ -729,17 +763,17 @@ model RolePermission {
 }
 
 model BusinessProfile {
-  id            String   @id @default(cuid())
-  name          String
-  phone         String?
-  address       String?
-  email         String?
-  operatingHours String?
-  timezone      String   @default("Asia/Jakarta")
-  currency      String   @default("IDR")
+  id              String   @id @default(cuid())
+  name            String
+  phone           String?
+  address         String?
+  email           String?
+  operatingHours  String?
+  timezone        String   @default("Asia/Jakarta")
+  currency        String   @default("IDR")
   invoiceSettings Json?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   @@map("business_profiles")
 }

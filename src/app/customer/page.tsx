@@ -2,6 +2,8 @@ import { PortalShell } from "@/components/layout/portal-shell";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PetForm } from "@/components/customer/pet-form";
+import { CancelAppointmentForm } from "@/components/customer/cancel-appointment-form";
+import { NotificationPreferencesForm } from "@/components/customer/notification-preferences-form";
 import { requirePermission } from "@/lib/auth/require-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -32,6 +34,17 @@ const errors: Record<string, string> = {
   stock: "Stok produk tidak mencukupi.",
 };
 
+const appointmentErrors: Record<string, string> = {
+  invalid: "Periksa semua input appointment.",
+  "appointment-invalid": "Periksa input appointment.",
+  profile: "Profil pelanggan belum tersedia.",
+  forbidden: "Appointment tersebut bukan milik akun ini.",
+  "not-found": "Appointment tidak ditemukan.",
+  transition: "Appointment tidak dapat dibatalkan pada status atau jadwal ini.",
+  system: "Terjadi gangguan sistem. Coba lagi.",
+  service: "Layanan tidak tersedia.",
+};
+
 const appointmentStatusLabels = {
   REQUESTED: "Menunggu konfirmasi",
   CONFIRMED: "Dikonfirmasi",
@@ -51,8 +64,11 @@ export default async function CustomerPage({
     petDeactivated?: string;
     appointmentError?: string;
     appointmentCreated?: string;
+    appointmentCancelled?: string;
     orderError?: string;
     orderCreated?: string;
+    notificationPreferencesError?: string;
+    notificationPreferencesUpdated?: string;
   }>;
 }) {
   const session = await requirePermission(PERMISSIONS.CUSTOMER_PORTAL);
@@ -122,9 +138,17 @@ export default async function CustomerPage({
 
   const error = params.petError ? errors[params.petError] : undefined;
   const appointmentError = params.appointmentError
-    ? errors[params.appointmentError]
+    ? appointmentErrors[params.appointmentError]
     : undefined;
   const orderError = params.orderError ? errors[params.orderError] : undefined;
+  const notificationPreferencesError =
+    params.notificationPreferencesError === "invalid"
+      ? "Periksa pilihan consent notifikasi."
+      : params.notificationPreferencesError === "profile"
+        ? "Profil pelanggan belum tersedia."
+        : params.notificationPreferencesError === "system"
+          ? "Consent notifikasi gagal disimpan."
+          : undefined;
   const notifications = profile
     ? await prisma.notification.findMany({
         where: { customerProfileId: profile.id },
@@ -183,6 +207,11 @@ export default async function CustomerPage({
             Appointment berhasil dibuat dan menunggu konfirmasi.
           </Alert>
         )}
+        {params.appointmentCancelled && (
+          <Alert variant="success" className="mt-6">
+            Appointment berhasil dibatalkan.
+          </Alert>
+        )}
         {orderError && (
           <Alert variant="danger" className="mt-6">
             {orderError}
@@ -191,6 +220,16 @@ export default async function CustomerPage({
         {params.orderCreated && (
           <Alert variant="success" className="mt-6">
             Pesanan berhasil dibuat.
+          </Alert>
+        )}
+        {notificationPreferencesError && (
+          <Alert variant="danger" className="mt-6">
+            {notificationPreferencesError}
+          </Alert>
+        )}
+        {params.notificationPreferencesUpdated && (
+          <Alert variant="success" className="mt-6">
+            Consent notifikasi berhasil diperbarui.
           </Alert>
         )}
 
@@ -202,6 +241,13 @@ export default async function CustomerPage({
           />
         ) : (
           <div className="mt-8 space-y-8">
+            <NotificationPreferencesForm
+              emailNotificationsEnabled={profile.emailNotificationsEnabled}
+              whatsappNotificationsEnabled={
+                profile.whatsappNotificationsEnabled
+              }
+            />
+
             {notifications.length > 0 && (
               <section>
                 <h3 className="text-xl font-semibold text-text-primary">
@@ -403,6 +449,15 @@ export default async function CustomerPage({
                           .map(({ service }) => service.name)
                           .join(", ")}
                       </p>
+                      {(appointment.status === "REQUESTED" ||
+                        appointment.status === "CONFIRMED") && (
+                        <div className="mt-4">
+                          <CancelAppointmentForm
+                            appointmentId={appointment.id}
+                            scheduledAt={appointment.scheduledAt.toISOString()}
+                          />
+                        </div>
+                      )}
                     </Card>
                   ))}
                 </div>

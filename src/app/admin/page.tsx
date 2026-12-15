@@ -15,7 +15,11 @@ import {
   createProductAction,
   stockInAction,
 } from "@/features/inventory/actions";
-import { createSaleAction, refundSaleAction } from "@/features/sales/actions";
+import {
+  cancelSaleAction,
+  confirmPaymentAction,
+  refundSaleAction,
+} from "@/features/sales/actions";
 import {
   createPurchaseOrderAction,
   receivePurchaseOrderAction,
@@ -32,6 +36,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert } from "@/components/ui/alert";
+import { PosCartForm } from "@/components/shared/pos-cart-form";
 
 export const instant = false;
 
@@ -72,11 +77,19 @@ export default async function AdminPage({
     saleError?: string;
     saleCreated?: string;
     saleRefunded?: string;
+    paymentConfirmed?: string;
+    saleCancelled?: string;
     purchaseOrderError?: string;
     purchaseOrderCreated?: string;
     purchaseOrderReceived?: string;
     groomerError?: string;
     groomerCreated?: string;
+    notificationError?: string;
+    notificationCreated?: string;
+    reminderSettingsError?: string;
+    reminderSettingsUpdated?: string;
+    reminderSweepError?: string;
+    reminderSweepCompleted?: string;
   }>;
 }) {
   const session = await requirePermission(PERMISSIONS.BUSINESS_MANAGE);
@@ -238,12 +251,22 @@ export default async function AdminPage({
         )}
         {params.saleCreated && (
           <Alert variant="success" className="mt-6">
-            Penjualan berhasil dibuat dan stok diperbarui.
+            Penjualan pending berhasil dibuat dan stok ditahan.
           </Alert>
         )}
         {params.saleRefunded && (
           <Alert variant="success" className="mt-6">
             Penjualan berhasil direfund dan stok dikembalikan.
+          </Alert>
+        )}
+        {params.paymentConfirmed && (
+          <Alert variant="success" className="mt-6">
+            Pembayaran berhasil dikonfirmasi.
+          </Alert>
+        )}
+        {params.saleCancelled && (
+          <Alert variant="success" className="mt-6">
+            Penjualan pending berhasil dibatalkan.
           </Alert>
         )}
         {params.purchaseOrderCreated && (
@@ -307,7 +330,17 @@ export default async function AdminPage({
           </Card>
         </section>
 
-        <NotificationPanel />
+        <NotificationPanel
+          canManageSettings={session.permissions.includes(
+            PERMISSIONS.SETTINGS_MANAGE,
+          )}
+          notificationError={params.notificationError}
+          notificationCreated={params.notificationCreated}
+          reminderSettingsError={params.reminderSettingsError}
+          reminderSettingsUpdated={params.reminderSettingsUpdated}
+          reminderSweepError={params.reminderSweepError}
+          reminderSweepCompleted={params.reminderSweepCompleted}
+        />
 
         <section className="mt-8">
           <h3 className="text-xl font-semibold text-text-primary">
@@ -676,52 +709,16 @@ export default async function AdminPage({
 
             <Card>
               <h3 className="text-xl font-semibold text-text-primary">POS</h3>
-              {products.length === 0 ? (
-                <p className="mt-3 text-sm text-text-secondary">
-                  Belum ada produk.
-                </p>
-              ) : (
-                <form action={createSaleAction} className="mt-6 space-y-5">
-                  <FormField label="Produk" htmlFor="sale-product" required>
-                    <Select id="sale-product" name="productId" required>
-                      {products.map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {product.name} · Rp
-                          {product.salePrice.toString()} · stok{" "}
-                          {product.stockQuantity}
-                        </option>
-                      ))}
-                    </Select>
-                  </FormField>
-                  <FormField label="Jumlah" htmlFor="sale-quantity" required>
-                    <Input
-                      id="sale-quantity"
-                      name="quantity"
-                      type="number"
-                      min="1"
-                      required
-                    />
-                  </FormField>
-                  <FormField
-                    label="Metode pembayaran"
-                    htmlFor="sale-payment-method"
-                    required
-                  >
-                    <Select
-                      id="sale-payment-method"
-                      name="paymentMethod"
-                      required
-                    >
-                      <option value="CASH">Tunai</option>
-                      <option value="CARD">Kartu</option>
-                      <option value="TRANSFER">Transfer</option>
-                      <option value="QRIS">QRIS</option>
-                      <option value="OTHER">Lainnya</option>
-                    </Select>
-                  </FormField>
-                  <Button className="w-full">Proses penjualan</Button>
-                </form>
-              )}
+              <PosCartForm
+                products={products.map((product) => ({
+                  id: product.id,
+                  name: product.name,
+                  salePrice: product.salePrice.toString(),
+                  stockQuantity: product.stockQuantity,
+                  reservedQuantity: product.reservedQuantity,
+                  active: product.active,
+                }))}
+              />
             </Card>
           </section>
         )}
@@ -755,6 +752,31 @@ export default async function AdminPage({
                         <input type="hidden" name="saleId" value={sale.id} />
                         <Button variant="secondary" type="submit">
                           Refund
+                        </Button>
+                      </form>
+                    )}
+                    {sale.status === "PENDING" &&
+                      sale.payments.some(
+                        (payment) => payment.idempotencyKey !== null,
+                      ) && (
+                        <form action={confirmPaymentAction} className="mt-4">
+                          <input
+                            type="hidden"
+                            name="idempotencyKey"
+                            value={
+                              sale.payments.find(
+                                (payment) => payment.idempotencyKey !== null,
+                              )?.idempotencyKey ?? ""
+                            }
+                          />
+                          <Button type="submit">Konfirmasi pembayaran</Button>
+                        </form>
+                      )}
+                    {sale.status === "PENDING" && (
+                      <form action={cancelSaleAction} className="mt-4">
+                        <input type="hidden" name="saleId" value={sale.id} />
+                        <Button variant="secondary" type="submit">
+                          Batalkan pesanan
                         </Button>
                       </form>
                     )}

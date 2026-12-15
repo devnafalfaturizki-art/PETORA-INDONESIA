@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDateOnly,
   formatDateTime,
+  formatDateTimeLocal,
   getLocalDayRange,
   getLocalDateRange,
 } from "./date";
@@ -36,5 +37,11 @@ describe("business date helpers", () => {
 
   it("formats date-only values as ISO", () => {
     expect(formatDateOnly(new Date("2026-12-12T12:00:00Z"))).toBe("2026-12-12");
+  });
+
+  it("formats datetime-local values in Jakarta timezone", () => {
+    expect(formatDateTimeLocal(new Date("2026-12-12T12:00:00Z"))).toBe(
+      "2026-12-12T19:00",
+    );
   });
 });

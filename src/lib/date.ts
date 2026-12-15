@@ -138,3 +138,12 @@ export function formatDateOnly(date: Date, timeZone = "Asia/Jakarta") {
     parts.day,
   ).padStart(2, "0")}`;
 }
+
+export function formatDateTimeLocal(date: Date, timeZone = "Asia/Jakarta") {
+  const parts = getZonedParts(date, timeZone);
+  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(
+    parts.day,
+  ).padStart(2, "0")}T${String(parts.hour).padStart(2, "0")}:${String(
+    parts.minute,
+  ).padStart(2, "0")}`;
+}

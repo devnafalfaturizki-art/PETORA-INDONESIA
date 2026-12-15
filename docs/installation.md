@@ -35,6 +35,8 @@ Edit `.env` sebelum menjalankan installer:
 - `APP_PORT`: port host aplikasi.
 - `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`: credential database.
 - `SESSION_SECRET`: secret acak minimal 32 karakter.
+- `CRON_SECRET`: secret acak untuk mengautentikasi scheduler pengingat
+  internal. Wajib jika scheduler digunakan.
 - `PETORA_VERSION`: tag image yang digunakan.
 
 Jangan commit `.env` atau tampilkan credential pada log.

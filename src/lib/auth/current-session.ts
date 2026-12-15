@@ -1,13 +1,12 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { verifySessionToken, sessionTokenHash } from "@/lib/auth/session";
-import { releaseExpiredReservations } from "@/features/sales/transaction";
-import { runReminderSweep } from "@/features/notifications/reminders";
 
 export type CurrentSession = {
   userId: string;
   role: string;
   permissions: string[];
+  veterinarianProfileId?: string | null;
 };
 
 const rolePriority = [
@@ -42,6 +41,7 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
     const user = await prisma.user.findUnique({
       where: { id: session.sub },
       include: {
+        veterinarianProfile: { select: { id: true } },
         roles: {
           include: {
             role: {
@@ -60,7 +60,13 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
     const roles = user.roles
       .map((userRole) => userRole.role)
       .sort(
-        (a, b) => (rolePriority.indexOf(a.name) === -1 ? Infinity : rolePriority.indexOf(a.name)) - (rolePriority.indexOf(b.name) === -1 ? Infinity : rolePriority.indexOf(b.name)),
+        (a, b) =>
+          (rolePriority.indexOf(a.name) === -1
+            ? Infinity
+            : rolePriority.indexOf(a.name)) -
+          (rolePriority.indexOf(b.name) === -1
+            ? Infinity
+            : rolePriority.indexOf(b.name)),
       );
     const role = roles[0]?.name;
     if (!role) return null;
@@ -75,7 +81,12 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
       ),
     ];
 
-    return { userId: user.id, role, permissions };
+    return {
+      userId: user.id,
+      role,
+      permissions,
+      veterinarianProfileId: user.veterinarianProfile?.id ?? null,
+    };
   } catch (error) {
     console.error("Session verification failed", {
       error: error instanceof Error ? error.name : "UnknownError",

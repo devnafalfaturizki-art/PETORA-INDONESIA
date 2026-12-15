@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseSaleForm, SaleFormError } from "./transaction";
+import {
+  aggregateSaleItems,
+  parseSaleForm,
+  SaleFormError,
+} from "./transaction";
 
 function form(entries: Record<string, string[]>) {
   const fd = new FormData();
@@ -29,12 +33,45 @@ describe("parseSaleForm", () => {
   });
 
   it("rejects invalid quantities", () => {
-    const fd = form({ productId: ["p1"], quantity: ["0"], paymentMethod: ["CASH"] });
+    const fd = form({
+      productId: ["p1"],
+      quantity: ["0"],
+      paymentMethod: ["CASH"],
+    });
     expect(() => parseSaleForm(fd)).toThrow(SaleFormError);
   });
 
   it("rejects invalid payment method", () => {
-    const fd = form({ productId: ["p1"], quantity: ["1"], paymentMethod: ["BANK"] });
+    const fd = form({
+      productId: ["p1"],
+      quantity: ["1"],
+      paymentMethod: ["BANK"],
+    });
     expect(() => parseSaleForm(fd)).toThrow(SaleFormError);
+  });
+
+  it("rejects malformed numeric amounts", () => {
+    const fd = form({
+      productId: ["p1"],
+      quantity: ["1"],
+      paymentMethod: ["CASH"],
+      discount: ["not-a-number"],
+    });
+    expect(() => parseSaleForm(fd)).toThrow(SaleFormError);
+  });
+
+  it("aggregates duplicate product quantities", () => {
+    expect(
+      aggregateSaleItems([
+        { productId: "p1", quantity: 2 },
+        { productId: "p1", quantity: 3 },
+        { productId: "p2", quantity: 1 },
+      ]),
+    ).toEqual(
+      new Map([
+        ["p1", 5],
+        ["p2", 1],
+      ]),
+    );
   });
 });
