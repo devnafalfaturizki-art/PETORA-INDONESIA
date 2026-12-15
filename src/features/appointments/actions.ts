@@ -244,6 +244,9 @@ export async function assignAppointmentDoctorAction(formData: FormData) {
         where: { id: parsed.data.veterinarianProfileId },
         select: { id: true, active: true },
       });
+      if (vet) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${vet.id}))`;
+      }
       if (!vet || !vet.active) throw new Error("VETERINARIAN_NOT_FOUND");
       const start = appointment.scheduledAt;
       const end = new Date(

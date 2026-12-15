@@ -64,13 +64,16 @@ export async function findDoctorConflictWithTx(
 }
 
 export function canStaffManageAppointment(
-  session: { role: string; permissions: string[] },
+  session: { role: string; permissions: string[]; veterinarianProfileId?: string | null },
   appointment: { veterinarianProfileId: string | null },
 ): boolean {
   if (hasPermission(session.permissions, PERMISSIONS.APPOINTMENTS_MANAGE)) return true;
   // Veterinarians may only manage their own appointments.
   if (session.role === "VETERINARIAN") {
-    return appointment.veterinarianProfileId !== null;
+    return (
+      appointment.veterinarianProfileId !== null &&
+      appointment.veterinarianProfileId === session.veterinarianProfileId
+    );
   }
   return false;
 }
